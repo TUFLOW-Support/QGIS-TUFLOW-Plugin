@@ -28,7 +28,7 @@ from qgis.core import (
     QgsVectorLayer,
 )
 
-from .climate_change_scenarios import COL_SSP, COL_YEAR
+from .climate_change_scenarios import COL_SSP, COL_YEAR, COL_NAME
 from .arr_shared_functionality import (
     JSON_SKELETON,
     LOSS_EXTRAPOLATION_METHOD_MAPPING,
@@ -191,7 +191,7 @@ class GenerateARRjson:
         """Returns a list of tuples, one per row in ``table``, each containing the values
         held in ``columns`` (in the order given) for that row.
 
-        e.g. (``columns=(COL_YEAR, COL_SSP)``) with the climate_change_table result in ``(year, ssp)`` pairs
+        e.g. (``columns=(COL_NAME, COL_YEAR, COL_SSP)``) with the climate_change_table result in ``(name, year, ssp)`` tuples.
 
         :param table: the table to iterate.
         :param columns: the column indices - the order determines the order of the output tuples.
@@ -204,23 +204,16 @@ class GenerateARRjson:
             rows.append(tuple(model.data(model.index(row, column)) for column in columns))
         return rows
 
-    def site_catchment_area(self, computed_area: Optional[float], multiple_catchments: bool = False) -> float:
+    def site_catchment_area(self, computed_area: Optional[float]) -> float:
         """Returns the catchment area (km^2) for a single region.
 
         The output of this function depends on the selected ARF method in the dock:
             - If the "User Area" ARF method is selected, the value is taken directly from ``arf_user_area_spinbox``
-                - When ``multiple_catchments`` is ``True`` (more than one row in ``inputs_catchments_table``), selecting this option will raise an error
             - If the "Calculate area" ARF method is selected, ``computed_area`` (from :meth:`calculate_catchment_area`) is used as-is.
         """
 
         dock = self.parent
         if dock is not None and dock.arf_user_area_radio_button.isChecked():
-            if multiple_catchments:
-                raise ValueError(
-                    "ARF 'User Area' option cannot be used when more than one catchment has been added to "
-                    "the catchments table. Ensure ARF 'Calculate Area' option is selected, or remove the "
-                    "additional catchment row(s)."
-                )
             return dock.arf_user_area_spinbox.value()
         return computed_area if computed_area is not None else 0.0
 
@@ -241,7 +234,6 @@ class GenerateARRjson:
             raise ValueError("No dock has been attached to GenerateARRjson. Cannot populate site section.")
 
         table = dock.inputs_catchments_table
-        multiple_catchments = table.rowCount() > 1
 
         name = table.catchment_name(row)
         if not name:
@@ -275,7 +267,7 @@ class GenerateARRjson:
 
             area = self.calculate_catchment_area(layer, [feature])
             site_dict["catchment_boundary"] = boundary_path
-            site_dict["catchment_area"] = self.site_catchment_area(area, multiple_catchments)
+            site_dict["catchment_area"] = self.site_catchment_area(area)
 
         outlet = self._build_outlet_dict(name)
         if outlet is not None:
@@ -516,19 +508,18 @@ class GenerateARRjson:
         # Initialise empty cc dictionary to populate 'climate_change' section of .json
         cc_dict = {}
 
-        # Extract (year, ssp) pairs from the climate change scenario table and format
-        year_ssp_tuples = self.get_table_row_tuples(dock.climate_change_table, (COL_YEAR, COL_SSP))
+        # Extract (name, year, ssp) tuples from the climate change scenario table and format
+        name_year_ssp_tuples = self.get_table_row_tuples(dock.climate_change_table, (COL_NAME, COL_YEAR, COL_SSP))
 
         # Check if any climate change scenarios have been specified and use that to determine if enabled
-        if year_ssp_tuples:
+        if name_year_ssp_tuples:
             cc_dict["enabled"] = True
         else:
             cc_dict["enabled"] = False
             self.log(f"Climate change not enabled.", level='info')
             return cc_dict
 
-
-        cc_dict["scenarios"] = [{"baseline_year": int(year), "ssp": ssp} for year, ssp in year_ssp_tuples]
+        cc_dict["scenarios"] = [{"name": name, "baseline_year": int(year), "ssp": ssp} for name, year, ssp in name_year_ssp_tuples]
 
         self.log(f"Climate change inputs: \n {json.dumps(cc_dict, indent=4)}", level='info')
         return cc_dict

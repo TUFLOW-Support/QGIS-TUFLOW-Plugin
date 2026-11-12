@@ -1266,29 +1266,14 @@
                 <string>Shared Socioeconomic Pathways</string>
                </property>
               </column>
-             </widget>
-            </item>
-            <item>
-             <widget class="QLabel" name="climate_change_names_output_label">
-              <property name="text">
-               <string>Climate change scenario names:</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QPlainTextEdit" name="climate_change_names_output">
-              <property name="maximumSize">
-               <size>
-                <width>16777215</width>
-                <height>70</height>
-               </size>
-              </property>
-              <property name="toolTip">
-               <string>Preview climate change scenario names</string>
-              </property>
-              <property name="readOnly">
-               <bool>true</bool>
-              </property>
+              <column>
+               <property name="text">
+                <string>Name</string>
+               </property>
+               <property name="toolTip">
+                <string>Scenario name</string>
+               </property>
+              </column>
              </widget>
             </item>
             <item>
@@ -3123,7 +3108,7 @@
       <item>
        <widget class="QLabel" name="top_doco_block_doco_link">
         <property name="text">
-         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://wiki.tuflow.com/index.php?title=1D_Integrity_Tool&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;Documentation&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://docs.tuflow.com/qgis-tuflow-plugin/2026.2/arr/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;Documentation&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
         </property>
         <property name="openExternalLinks">
          <bool>true</bool>

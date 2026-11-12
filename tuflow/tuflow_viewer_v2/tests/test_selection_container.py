@@ -24,7 +24,7 @@ class TestSelectionContainer(TuflowViewerTestCase):
         sel = Selection(lyr, [f1])
         self.assertTrue(bool(sel))
         item1 = SelectionItem(
-            id_=f'TUFLOW-VIEWER::::{lyr.id()}-{f1.id()}',
+            id_=f'TUFLOW-VIEWER::LINE_FROM_ORIGIN-test1::{lyr.id()}-{f1.id()}',
             geom=Selection.geom_extract(f1.geometry()),
             domain='mapoutput',
             domain_geom='line',
@@ -34,12 +34,13 @@ class TestSelectionContainer(TuflowViewerTestCase):
             colour=None,
             lyrid=lyr.id()
         )
-        self.assertEqual(item1, [item for item in sel][0])
+        test_item = [item for item in sel][0]
+        self.assertEqual(item1, test_item, f'{test_item.id} does not equal {item1.id}')
 
         sel += Selection(lyr, [f2])
         self.assertTrue(bool(sel))
         item2 = SelectionItem(
-            id_=f'TUFLOW-VIEWER::::{lyr.id()}-{f2.id()}',
+            id_=f'TUFLOW-VIEWER::LINE_FROM_ORIGIN-test2::{lyr.id()}-{f2.id()}',
             geom=Selection.geom_extract(f2.geometry()),
             domain='mapoutput',
             domain_geom='line',
@@ -71,7 +72,7 @@ class TestSelectionContainer(TuflowViewerTestCase):
         sel = Selection(lyr, [f1, f2])
         item = sel.pop()
         item2 = SelectionItem(
-            id_=f'TUFLOW-VIEWER::::{lyr.id()}-{f2.id()}',
+            id_=f'TUFLOW-VIEWER::LINE_FROM_ORIGIN-test2::{lyr.id()}-{f2.id()}',
             geom=Selection.geom_extract(f2.geometry()),
             domain='mapoutput',
             domain_geom='line',
@@ -92,7 +93,7 @@ class TestSelectionContainer(TuflowViewerTestCase):
         sel = Selection(lyr, [f1, f2])
         item = sel.pop(lyrid=lyr.id())
         item2 = SelectionItem(
-            id_=f'TUFLOW-VIEWER::::{lyr.id()}-{f2.id()}',
+            id_=f'TUFLOW-VIEWER::LINE_FROM_ORIGIN-test2::{lyr.id()}-{f2.id()}',
             geom=Selection.geom_extract(f2.geometry()),
             domain='mapoutput',
             domain_geom='line',
@@ -113,7 +114,7 @@ class TestSelectionContainer(TuflowViewerTestCase):
         sel = Selection(lyr, [f1, f2])
         item = sel.pop(sel_type='selection')
         item2 = SelectionItem(
-            id_=f'TUFLOW-VIEWER::::{lyr.id()}-{f2.id()}',
+            id_=f'TUFLOW-VIEWER::LINE_FROM_ORIGIN-test2::{lyr.id()}-{f2.id()}',
             geom=Selection.geom_extract(f2.geometry()),
             domain='mapoutput',
             domain_geom='line',
@@ -132,9 +133,9 @@ class TestSelectionContainer(TuflowViewerTestCase):
         f1, f2 = feats
 
         sel = Selection(lyr, [f1, f2])
-        item = sel.pop(id_key=f'TUFLOW-VIEWER::::{lyr.id()}-{f1.id()}')
+        item = sel.pop(id_key=f'TUFLOW-VIEWER::LINE_FROM_ORIGIN-test1::{lyr.id()}-{f1.id()}')
         item1 = SelectionItem(
-            id_=f'TUFLOW-VIEWER::::{lyr.id()}-{f1.id()}',
+            id_=f'TUFLOW-VIEWER::LINE_FROM_ORIGIN-test1::{lyr.id()}-{f1.id()}',
             geom=Selection.geom_extract(f1.geometry()),
             domain='mapoutput',
             domain_geom='line',

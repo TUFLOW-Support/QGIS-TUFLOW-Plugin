@@ -157,6 +157,16 @@ class TimeSeriesPlotWidget(TVPlotWidget, TimeSeriesPlotHelperMixin):
         key = {x: i + 1000 if 'flow regime' in x.data_type else i for i, x in enumerate(for_adding)}
         for_adding = sorted(for_adding, key=lambda x: key[x])
         new_regime_curves = []
+        old_regime_curves = []
+
+        # remove flow regime from 'for overwrite'
+        for curve in self.plot_graph.items():
+            if not isinstance(curve, TuflowViewerCurve):
+                continue
+            if curve.src_item.data_type in ['channel flow regime', 'node flow regime']:
+                if curve.src_item in for_overwrite:
+                    for_overwrite.remove(curve.src_item)
+                    old_regime_curves.append(curve)
 
         time_fmt = 'absolute' if self.as_datetime.isChecked() else 'relative'
         for src_item in for_adding:
@@ -165,6 +175,8 @@ class TimeSeriesPlotWidget(TVPlotWidget, TimeSeriesPlotHelperMixin):
                 if src_item_filled.is_flow_regime:
                     profiler('Time Series - Plot Flow Regime')
                     plot_item = self.plot_flow_regime(src_item_filled)
+                    if plot_item in old_regime_curves:
+                        old_regime_curves.remove(plot_item)
                     new_regime_curves.append(plot_item)
                     profiler('Time Series - Plot Flow Regime')
                     continue
@@ -193,6 +205,9 @@ class TimeSeriesPlotWidget(TVPlotWidget, TimeSeriesPlotHelperMixin):
                     self.plot_graph.addItem(plot_item)
                     plot_item.sigHoverEvent.connect(self._on_hover)
                     profiler('Time Series - Add New Plot Item')
+
+        # add back in any flow regime curves that were unused
+        for_overwrite.extend([x.src_item for x in old_regime_curves])
 
         self.remove_items_from_plot(for_overwrite)
 

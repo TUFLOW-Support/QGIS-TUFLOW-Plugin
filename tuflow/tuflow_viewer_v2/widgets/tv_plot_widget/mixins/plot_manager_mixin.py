@@ -132,6 +132,8 @@ class PlotManagerMixin:
                 ids = sel.id
                 if ids.startswith('TUFLOW-VIEWER::'):
                     ids = ids.split('::', 2)[1]
+                    if ids == '':
+                        ids = ''
                 if isinstance(output, TimeSeries) and (not sel.is_tv_layer or sel.sel_type == 'drawn'):
                     continue
                 if is_long_section_channel(sel) and not channel_used and self.PLOT_TYPE == 'Section':

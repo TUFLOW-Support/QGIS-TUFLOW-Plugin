@@ -64,6 +64,7 @@ class XMDF(XMDFBase, MeshMixin, QgisMeshAPIMixin):
         self.connect_name_changed()
         self.init_crs()
         self.init_temporal_properties()
+        self.connect_metadata_changed()
         self._init_styling(self._map_layers, self._lyr2resultstyle)
 
     def __del__(self):

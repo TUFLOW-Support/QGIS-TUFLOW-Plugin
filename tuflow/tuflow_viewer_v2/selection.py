@@ -151,6 +151,18 @@ class Selection:
         return sel
 
     def extract(self, output: 'TuflowViewerOutput'):
+        def create_id_from_sel(feat, lyr):
+            name = None
+            fields = {x.name().lower(): x.name() for x in feat.fields()}
+            for id_field in ['id', 'label', 'name']:
+                field = fields.get(id_field)
+                if field:
+                    name = feat[field]
+                    break
+            if not name:
+                name = str(feat.id())
+            return f'{lyr.name()}-{name}'
+
         d = {
             Qgis.GeometryType.Line: 'line',
             Qgis.GeometryType.Point: 'point',
@@ -160,7 +172,7 @@ class Selection:
             id_suffix = f'{self._lyrid}-{f.id()}'
             chan_type = ''
             if output is None:
-                id_ = ''
+                id_ = create_id_from_sel(f, self._vector_lyr)
                 domain = 'mapoutput'
             elif output.LAYER_TYPE == 'Plot':
                 id_ = f['ID']

@@ -42,6 +42,7 @@ class DAT(DATBase, MeshMixin, QgisMeshAPIMixin):
         # QGIS specific
         self.init_crs()
         self.init_temporal_properties()
+        self.connect_metadata_changed()
         self._init_styling(self._map_layers, self._lyr2resultstyle)
 
     def close(self):

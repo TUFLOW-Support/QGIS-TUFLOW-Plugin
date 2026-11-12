@@ -14,7 +14,7 @@ from typing import Callable, Optional
 from qgis.core import QgsProject, QgsVectorLayer
 
 from . import catchments_table
-from .climate_change_scenarios import COL_SSP, COL_YEAR
+from .climate_change_scenarios import COL_SSP, COL_YEAR, COL_NAME
 from .arr_shared_functionality import (
     JSON_SECTIONS_EXCLUDE_SITE,
     AEP_MAPPING,
@@ -148,9 +148,6 @@ class PopulateARRDockFromjson:
             self._populate_catchment_row(row, json_data)
         self._populate_outlet_location(json_configs[0])
 
-        # Multiple catchments always use "Calculate area" - see ``GenerateARRjson.site_catchment_area``.
-        dock.arf_calculate_area_radio_button.setChecked(True)
-
         self.log(f"Populated catchments table from {len(json_configs)} catchment(s).", level='info')
 
     def populate_required_settings(self, json_data: dict) -> None:
@@ -252,6 +249,7 @@ class PopulateARRDockFromjson:
                 if cc_scenarios is not None and cc_scenarios != []:
                     model = dock.climate_change_table.model()
                     for scenario in cc_scenarios:
+                        name = scenario.get("name")
                         year = scenario.get("baseline_year")
                         ssp = scenario.get("ssp")
                         dock.climate_change_table.add_scenario()
@@ -260,6 +258,8 @@ class PopulateARRDockFromjson:
                             model.setData(model.index(row, COL_YEAR), str(year))
                         if ssp is not None:
                             model.setData(model.index(row, COL_SSP), ssp)
+                        if name is not None:
+                            model.setData(model.index(row, COL_NAME), name)
                 else:
                     self.log(f"Config .json has enabled climate change, but has no scenarios. Skipping population of climate change section in dock.", level='warning')
 
@@ -274,7 +274,7 @@ class PopulateARRDockFromjson:
             else:
                 self.log(f"Config .json has unrecognised 'climate_change_method' value ({cc_method}). Skipping population of climate change initial loss option in dock.", level='warning')
 
-    def populate_arf(self, json_data: dict, multi: bool = False) -> None:
+    def populate_arf(self, json_data: dict) -> None:
         """Populates the 'ARF' tab of the ARR2026 dock from an input json configuration file.
         If any sections of the json configuration file are missing or broken, will log a warning and
         skip that section (leaving the parameters as default in dock)"""
@@ -285,18 +285,14 @@ class PopulateARRDockFromjson:
             raise ValueError("No dock has been attached. Cannot populate 'ARF' tab.")
 
         # Check and populate catchment area
-        if multi:
-            dock.arf_calculate_area_radio_button.setChecked(True)
-            self.log(f"Ignoring any catchment area values in config .json(s). For multi-catchment runs, the catchment area must be calculated.", level='warning')
+        site = json_data.get("site")
+        catchment_area = site.get("catchment_area") if site is not None else None
+        if catchment_area is not None:
+            dock.arf_user_area_radio_button.setChecked(True)
+            dock.arf_user_area_spinbox.setValue(catchment_area)
         else:
-            site = json_data.get("site")
-            catchment_area = site.get("catchment_area") if site is not None else None
-            if catchment_area is not None:
-                dock.arf_user_area_radio_button.setChecked(True)
-                dock.arf_user_area_spinbox.setValue(catchment_area)
-            else:
-                dock.arf_calculate_area_radio_button.setChecked(True)
-                self.log(f"Config .json has no 'catchment_area' value in 'site' section. Defaulting to calculate area.", level='info')
+            dock.arf_calculate_area_radio_button.setChecked(True)
+            self.log(f"Config .json has no 'catchment_area' value in 'site' section. Defaulting to calculate area.", level='info')
 
         # Check and populate the 'arf' part
         arf_data = json_data.get("arf")
@@ -571,7 +567,6 @@ class PopulateARRDockFromjson:
 
         # Convert all input json config file paths into a list of dicts - log and skip any that fail
         self.pytuflow_jsons = []
-        multi_catchment_bool = False
         for path in json_paths:
             try:
                 json_data = self.load_json(path)
@@ -590,14 +585,13 @@ class PopulateARRDockFromjson:
             self.log(
                 f"Populating dock from {len(self.pytuflow_jsons)} json config files: {',\n'.join(json_paths)}. \nUsing {json_paths[0]} to populate all shared parameters.",
                 level='warning')
-            multi_catchment_bool = True
             self.populate_inputs_multi(self.pytuflow_jsons)
 
         # Populate the rest of the dock from the first json config file in the list (shared parameters)
         default_json = self.pytuflow_jsons[0]
         self.populate_required_settings(default_json)
         self.populate_climate_change(default_json)
-        self.populate_arf(default_json, multi_catchment_bool)
+        self.populate_arf(default_json)
         self.populate_temporal_patterns(default_json)
         self.populate_preburst(default_json)
         self.populate_initial_loss(default_json)

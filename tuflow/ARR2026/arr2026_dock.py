@@ -301,10 +301,6 @@ class Arr2026Dock(QDockWidget, Ui_arr2026):
         # --- Climate change: add/remove scenario rows ---
         self.climate_change_add_tool_button.clicked.connect(self._on_climate_change_add_clicked)
         self.climate_change_subtract_tool_button.clicked.connect(self._on_climate_change_subtract_clicked)
-        climate_change_model = self.climate_change_table.model()
-        climate_change_model.dataChanged.connect(self._update_climate_change_names_output)
-        climate_change_model.rowsInserted.connect(self._update_climate_change_names_output)
-        climate_change_model.rowsRemoved.connect(self._update_climate_change_names_output)
 
         # --- Outputs: output location folder browse ---
         self.output_location_file_button.clicked.connect(self._on_output_location_browse_clicked)
@@ -329,7 +325,6 @@ class Arr2026Dock(QDockWidget, Ui_arr2026):
         self._on_il_short_dur_method_changed(
             self.il_short_dur_extrapolation_method_combobox.currentIndex())
         self._on_il_loss_method_changed(self.il_tuflow_loss_method_combobox.currentIndex())
-        self._update_climate_change_names_output()
 
     # ------------------------------------------------------------------
     # Helpers
@@ -455,7 +450,7 @@ class Arr2026Dock(QDockWidget, Ui_arr2026):
         'warning' messages are shown in orange, and 'debug' messages (pytuflow's own
         verbose logging - see :meth:`_on_run_clicked`/:class:`_PytuflowLogBridge`) are
         shown in grey.
-        ``log_block`` is automatically expanded on an error.
+        ``log_block`` is automatically expanded on an error or warning.
 
         :param message: the message to log.
         :param level: one of ``'debug'``, ``'info'``, ``'warning'`` or ``'error'``.
@@ -469,6 +464,7 @@ class Arr2026Dock(QDockWidget, Ui_arr2026):
             self.log_block.setCollapsed(False)
         elif level == 'warning':
             self.log_text_edit.append(f'<span style="color:orange;">{html.escape(line)}</span>')
+            self.log_block.setCollapsed(False)
         elif level == 'debug':
             self.log_text_edit.append(f'<span style="color:grey;">{html.escape(line)}</span>')
         else:
@@ -484,12 +480,13 @@ class Arr2026Dock(QDockWidget, Ui_arr2026):
 
     def _log_warning(self, message: str) -> None:
         """Logs a warning message to ``log_text_edit`` (orange text) - used for
-        unusual/unexpected configurations that don't stop the run."""
+        unusual/unexpected configurations that don't stop the run.
+        log block will expand to show the warning message."""
 
         self._log(message, level='warning')
 
     def _log_error(self, message: str) -> None:
-        """Logs an error message to ``log_text_edit`` (red text), expandings
+        """Logs an error message to ``log_text_edit`` (red text), expanding
         ``log_block`` - used for errors that stop the run."""
 
         self._log(message, level='error')
@@ -1011,7 +1008,7 @@ class Arr2026Dock(QDockWidget, Ui_arr2026):
 
         populator.populate_required_settings(main_json)
         populator.populate_climate_change(main_json)
-        populator.populate_arf(main_json, multi_catchment)
+        populator.populate_arf(main_json)
         populator.populate_temporal_patterns(main_json)
         populator.populate_preburst(main_json)
         populator.populate_initial_loss(main_json)
@@ -1053,7 +1050,7 @@ class Arr2026Dock(QDockWidget, Ui_arr2026):
         elif tab == "cc":
             populator.populate_climate_change(main_json)
         elif tab == "arf":
-            populator.populate_arf(main_json, multi_catchment)
+            populator.populate_arf(main_json)
         elif tab == "tp":
             populator.populate_temporal_patterns(main_json)
         elif tab == "preburst":
@@ -1291,15 +1288,6 @@ class Arr2026Dock(QDockWidget, Ui_arr2026):
         removes the currently selected row (if any) from ``climate_change_table``."""
 
         self.climate_change_table.remove_selected_scenario()
-
-    def _update_climate_change_names_output(self, *args) -> None:
-        """Refreshes ``climate_change_names_output`` with the current list of scenario names
-        generated from ``climate_change_table`` (one per line).
-        Connected to the table's underlying model so it stays in sync whenever a row is added,
-        removed, or a cell's Year/SSP value changes."""
-
-        names = self.climate_change_table.scenario_names()
-        self.climate_change_names_output.setPlainText('\n'.join(names))
 
     # ------------------------------------------------------------------
     # Outputs: output location folder browse
