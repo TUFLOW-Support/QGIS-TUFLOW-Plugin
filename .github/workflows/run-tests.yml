@@ -36,8 +36,9 @@ jobs:
           from pathlib import Path
 
           p = Path.home() / ".local/share/QGIS/QGIS4/profiles/default"
-          p.mkdir(parents=True, exists_ok=True)
+          p.mkdir(parents=True, exist_ok=True)
           PY
+          cp tuflow $HOME/.local/share/QGIS/QGIS4/profiles/default
 
       - name: Check PyQGIS import
         run: |
@@ -47,14 +48,14 @@ jobs:
           export QT_QPA_PLATFORM=offscreen
           /usr/bin/python3 -c "from qgis.core import Qgis; print(Qgis.QGIS_VERSION)"
 
-  #     - name: Run TUFLOW Viewer V2 tests
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         cd tuflow
-  #         /usr/bin/python3 -m unittest discover tuflow_viewer_v2.tests
+      - name: Run TUFLOW Viewer V2 tests
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          cd tuflow
+          /usr/bin/python3 -m unittest discover tuflow_viewer_v2.tests
   #     - name: Run alg tests
   #       run: |
   #         export QGIS_PREFIX_PATH=/usr
