@@ -1,5 +1,5 @@
 from qgis.PyQt.QtWidgets import QWidget, QLabel, QToolButton, QHBoxLayout, QCheckBox, QSpacerItem, QWidgetAction
-from qgis.PyQt.QtCore import pyqtSignal, QTimer, QEvent, QSettings
+from qgis.PyQt.QtCore import pyqtSignal, QTimer, QEvent
 from qgis.PyQt.QtGui import QMouseEvent, QPixmap, QIcon
 
 from qgis.core import QgsApplication
@@ -10,10 +10,7 @@ from .clickable_label import ClickableLabel
 from .clickable_icon import ClickableIcon
 from ..tvinstance import get_viewer_instance
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...compatibility_routines import is_qt6, QT_RICH_TEXT, QT_ICON_DISABLED, QT_SIZE_POLICY_MAXIMUM, QT_SIZE_POLICY_EXPANDING
-else:
-    from tuflow.compatibility_routines import is_qt6, QT_RICH_TEXT, QT_ICON_DISABLED, QT_SIZE_POLICY_MAXIMUM, QT_SIZE_POLICY_EXPANDING
+from tuflow.compatibility_routines import is_qt6, QT_RICH_TEXT, QT_ICON_DISABLED, QT_SIZE_POLICY_MAXIMUM, QT_SIZE_POLICY_EXPANDING
 
 
 class MarkerLabelWidget(MenuActionWidget):

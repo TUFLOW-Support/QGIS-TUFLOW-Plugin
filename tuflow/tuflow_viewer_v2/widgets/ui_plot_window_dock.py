@@ -12,13 +12,9 @@ from qgis.PyQt import QtCore, QtGui, QtWidgets
 from qgis.core import QgsApplication
 
 from .tab_widget import CustomTabWidget
-from .tv_plot_widget.time_series_plot_widget import TimeSeriesPlotWidget
-if not QtCore.QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...compatibility_routines import (QT_HORIZONTAL, QT_TAB_WIDGET_TRIANGULAR, QT_RICH_TEXT, QT_DOCK_WIDGET_AREA_NONE,
+# from .tv_plot_widget.time_series_plot_widget import TimeSeriesPlotWidget
+from tuflow.compatibility_routines import (QT_HORIZONTAL, QT_TAB_WIDGET_TRIANGULAR, QT_RICH_TEXT, QT_DOCK_WIDGET_AREA_NONE,
                                            QT_SIZE_POLICY_EXPANDING, QT_SIZE_POLICY_MINIMUM)
-else:
-    from tuflow.compatibility_routines import (QT_HORIZONTAL, QT_TAB_WIDGET_TRIANGULAR, QT_RICH_TEXT, QT_DOCK_WIDGET_AREA_NONE,
-                                               QT_SIZE_POLICY_EXPANDING, QT_SIZE_POLICY_MINIMUM)
 
 
 class Ui_PlotWindow(object):
@@ -58,9 +54,6 @@ class Ui_PlotWindow(object):
         self.verticalLayout_2 = QtWidgets.QVBoxLayout(self.tab_0)
         self.verticalLayout_2.setContentsMargins(0, 0, 0, 0)
         self.verticalLayout_2.setObjectName("verticalLayout_2")
-        self.widget = TimeSeriesPlotWidget(self.tab_0)
-        self.widget.setObjectName("widget")
-        self.verticalLayout_2.addWidget(self.widget)
         self.tabWidget_view1.addTab(self.tab_0, "")
         self.tabWidget_view2 = CustomTabWidget(self.splitter)
         self.tabWidget_view2.setTabShape(QT_TAB_WIDGET_TRIANGULAR)

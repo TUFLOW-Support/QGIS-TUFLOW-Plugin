@@ -4,23 +4,18 @@ import numpy as np
 from qgis.PyQt.QtWidgets import (QGraphicsPolygonItem, QStyleOptionGraphicsItem, QWidget, QGraphicsSceneHoverEvent,
                                  QGraphicsItem, QGraphicsObject)
 from qgis.PyQt.QtGui import QPolygonF, QPainter, QBrush, QPainterPath, QMouseEvent, QPen, QColor, QPainterPathStroker
-from qgis.PyQt.QtCore import QRectF, QPointF, pyqtSignal, QEvent, Qt, QObject, QSettings
+from qgis.PyQt.QtCore import QRectF, QPointF, pyqtSignal, QEvent, Qt, QObject
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from .....compatibility_routines import QT_SOLID_LINE
-    from ....tvinstance import get_viewer_instance
-    from .....pyqtgraph import GraphicsObject, mkPen, mkBrush
-    from .....pyqtgraph.GraphicsScene.mouseEvents import HoverEvent
-else:
-    from tuflow.compatibility_routines import QT_SOLID_LINE
-    from tuflow.tuflow_viewer_v2.tvinstance import get_viewer_instance
-    from tuflow.pyqtgraph import GraphicsObject, mkPen, mkBrush
-    from tuflow.pyqtgraph.GraphicsScene.mouseEvents import HoverEvent
+from tuflow.compatibility_routines import QT_SOLID_LINE
+from tuflow.pyqtgraph import GraphicsObject, mkPen, mkBrush
+from tuflow.pyqtgraph.GraphicsScene.mouseEvents import HoverEvent
+from tuflow.pyqtgraph.graphicsItems.LegendItem import ItemSample
+from tuflow.pyqtgraph.graphicsItems.ScatterPlotItem import drawSymbol
 
 from .hoverable_base_class import HoverableBaseClass
 
 if typing.TYPE_CHECKING:
-    from ..plotsourceitem import PlotSourceItem
+    from ....plotting.plotsourceitem import PlotSourceItem
 
 
 class Polygon(QGraphicsObject):
@@ -152,6 +147,11 @@ class Polygons(HoverableBaseClass, GraphicsObject):
         for poly in self._polygons:
             poly.setPen(pen)
 
+    def set_fill(self, brush: QBrush):
+        self.opts['brush'] = brush
+        for poly in self._polygons:
+            poly.setBrush(brush)
+
     def is_mouse_over_curve(self, event) -> bool:
         return self.hover_dist < 100 or self.is_cursor_over_curve or [x.contains(event.pos()) for x in self._polygons].count(True) > 0
 
@@ -182,3 +182,30 @@ class Polygons(HoverableBaseClass, GraphicsObject):
             self.hover_local_pos = None
 
         self.sigHoverEvent.emit(self.getViewBox().mapFromView(ev.pos()), self.feedback_context)
+
+
+class PolygonItemSample(ItemSample):
+    """Legend sample that draws a filled box for polygon items (e.g. pipes) instead of a line, and the marker of a line
+    that shows its points."""
+
+    def paint(self, p, *args):
+        if not (isinstance(self.item, Polygons) or getattr(self.item, 'filled', False)) or not self.item.isVisible():
+            super().paint(p, *args)
+            self._paint_marker(p)
+            return
+        p.setPen(mkPen(self.item.opts['pen']))
+        p.setBrush(mkBrush(self.item.opts['brush']))
+        p.drawRect(QRectF(2, 4, 16, 12))
+
+    def _paint_marker(self, p):
+        markers = getattr(self.item, 'markers', None)
+        if markers is None or not self.item.isVisible():
+            return
+        style = markers()
+        if not style['enabled']:
+            return
+        p.save()
+        p.setRenderHint(p.RenderHint.Antialiasing)
+        p.translate(10, 11)
+        drawSymbol(p, style['symbol'], min(style['size'], 16.), mkPen(style['outline']), mkBrush(style['fill']))
+        p.restore()

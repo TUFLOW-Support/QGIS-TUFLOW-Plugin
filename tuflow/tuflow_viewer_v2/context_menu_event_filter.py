@@ -1,13 +1,10 @@
 import json
 
-from qgis.PyQt.QtCore import QObject, QEvent, QSettings
+from qgis.PyQt.QtCore import QObject, QEvent
 
 from .tvinstance import get_viewer_instance
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ..compatibility_routines import QT_EVENT_CONTEXT_MENU
-else:
-    from tuflow.compatibility_routines import QT_EVENT_CONTEXT_MENU
+from tuflow.compatibility_routines import QT_EVENT_CONTEXT_MENU
 
 
 class ContextMenuEventFilter(QObject):
@@ -32,9 +29,9 @@ class ContextMenuEventFilter(QObject):
                 return False
             try:
                 d = json.loads(lyr.customProperty('tuflow_viewer'))
-                output = get_viewer_instance().output(d['id'])
+                output = get_viewer_instance().registry.output(d['id'])
             except (TypeError, json.JSONDecodeError):
-                output = get_viewer_instance().output(lyr.customProperty('tuflow_viewer'))
+                output = get_viewer_instance().registry.output(lyr.customProperty('tuflow_viewer'))
             if not output or output.DRIVER_NAME != 'TUFLOW CATCH Json' or lyr != output.index.layer:
                 return False
 

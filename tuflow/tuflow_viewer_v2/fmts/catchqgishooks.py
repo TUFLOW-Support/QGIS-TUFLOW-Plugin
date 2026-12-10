@@ -1,4 +1,6 @@
 from datetime import timedelta
+from ..output_services import OutputServicesUser
+
 import logging
 from qgis.PyQt.QtCore import QObject
 from qgis.PyQt.QtWidgets import QDockWidget, QComboBox
@@ -6,7 +8,6 @@ from qgis.PyQt.QtXml import QDomDocument
 from qgis.core import QgsMapLayer, QgsProject, QgsReadWriteContext, QgsLayerTreeNode, QgsRectangle, Qgis
 
 from .catchproviders import CATCHProvider
-from ..tvinstance import get_viewer_instance
 
 
 logger = logging.getLogger('tuflow_viewer')
@@ -28,7 +29,7 @@ def layer_styling_cbo() -> QComboBox:
         return cbo
 
 
-class CATCHQgisHooks:
+class CATCHQgisHooks(OutputServicesUser):
 
     def _init_catch_qgis_hooks(self, alias: str, data: dict, providers: dict[str, CATCHProvider]):
         self._node_order_being_changed = False
@@ -87,32 +88,32 @@ class CATCHQgisHooks:
     def _teardown_catch_qgis_hooks(self):
         try:
             self.index.layer.nameChanged.disconnect(self._name_changed)
-        except Exception as e:
-            logger.debug(f'Error occurred: {e}')
+        except (TypeError, RuntimeError) as e:
+            logger.debug(f'[CatchQgisHooks._teardown_catch_qgis_hooks - nameChanged.disconnect] Error occurred: {e}')
         try:
             QgsProject.instance().layerTreeRoot().addedChildren.disconnect(self._node_order_changed)
-        except Exception as e:
-            logger.debug(f'Error occurred: {e}')
+        except (TypeError, RuntimeError) as e:
+            logger.debug(f'[CatchQgisHooks._teardown_catch_qgis_hooks - layerTreeRoot.addedChildren.disconnect] Error occurred: {e}')
         try:
             self.index.layer.activeScalarDatasetGroupChanged.disconnect(self._scalar_group_changed)
-        except Exception as e:
-            logger.debug(f'Error occurred: {e}')
+        except (TypeError, RuntimeError) as e:
+            logger.debug(f'[CatchQgisHooks._teardown_catch_qgis_hooks - activeScalarDatasetGroupChanged.disconnect] Error occurred: {e}')
         try:
             self.index.layer.activeVectorDatasetGroupChanged.disconnect(self._vector_group_changed)
-        except Exception as e:
-            logger.debug(f'Error occurred: {e}')
+        except (TypeError, RuntimeError) as e:
+            logger.debug(f'[CatchQgisHooks._teardown_catch_qgis_hooks - activeVectorDatasetGroupChanged.disconnect] Error occurred: {e}')
         try:
             self.index.layer.rendererChanged.disconnect(self._renderer_changed)
-        except Exception as e:
-            logger.debug(f'Error occurred: {e}')
+        except (TypeError, RuntimeError) as e:
+            logger.debug(f'[CatchQgisHooks._teardown_catch_qgis_hooks - rendererChanged.disconnect] Error occurred: {e}')
         try:
             self.index.layer.metadataChanged.disconnect(self._metadata_changed)
-        except Exception as e:
-            logger.debug(f'Error occurred: {e}')
+        except (TypeError, RuntimeError) as e:
+            logger.debug(f'[CatchQgisHooks._teardown_catch_qgis_hooks - metadataChanged.disconnect] Error occurred: {e}')
         try:
             self.index.layer.crsChanged.disconnect(self._crs_changed)
-        except Exception as e:
-            logger.debug(f'Error occurred: {e}')
+        except (TypeError, RuntimeError) as e:
+            logger.debug(f'[CatchQgisHooks._teardown_catch_qgis_hooks - crsChanged.disconnect] Error occurred: {e}')
 
     def zoom_to_layer(self):
         from qgis.utils import iface
@@ -167,7 +168,7 @@ class CATCHQgisHooks:
             return
 
         self._node_order_being_changed = True
-        for res in get_viewer_instance().outputs():
+        for res in self.services.outputs():
             if res.DRIVER_NAME == 'TUFLOW CATCH Json':
                 res._node_order_being_changed = True
 
@@ -209,7 +210,7 @@ class CATCHQgisHooks:
                         break
             _ = [node.removeChildNode(x) for x in nd4rem]
 
-        for res in get_viewer_instance().outputs():
+        for res in self.services.outputs():
             if res.DRIVER_NAME == 'TUFLOW CATCH Json':
                 res._node_order_being_changed = False
 

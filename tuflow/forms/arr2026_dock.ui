@@ -830,7 +830,7 @@
             <item row="20" column="0">
              <widget class="QGroupBox" name="aep_selection_block">
               <property name="title">
-               <string>AEP's</string>
+               <string>AEPs</string>
               </property>
               <layout class="QVBoxLayout" name="verticalLayout_22">
                <property name="spacing">
@@ -849,50 +849,9 @@
                 </widget>
                </item>
                <item>
-                <widget class="QCheckBox" name="aep_checkbox_1_in_2000">
-                 <property name="styleSheet">
-                  <string notr="true">QCheckBox {
-    padding: 1px;
-}</string>
-                 </property>
+                <widget class="QLabel" name="aep_standard_label">
                  <property name="text">
-                  <string>1 in 2000</string>
-                 </property>
-                </widget>
-               </item>
-               <item>
-                <widget class="QCheckBox" name="aep_checkbox_1_in_1000">
-                 <property name="styleSheet">
-                  <string notr="true">QCheckBox {
-    padding: 1px;
-}</string>
-                 </property>
-                 <property name="text">
-                  <string>1 in 1000</string>
-                 </property>
-                </widget>
-               </item>
-               <item>
-                <widget class="QCheckBox" name="aep_checkbox_1_in_500">
-                 <property name="styleSheet">
-                  <string notr="true">QCheckBox {
-    padding: 1px;
-}</string>
-                 </property>
-                 <property name="text">
-                  <string>1 in 500</string>
-                 </property>
-                </widget>
-               </item>
-               <item>
-                <widget class="QCheckBox" name="aep_checkbox_1_in_200">
-                 <property name="styleSheet">
-                  <string notr="true">QCheckBox {
-    padding: 1px;
-}</string>
-                 </property>
-                 <property name="text">
-                  <string>1 in 200</string>
+                  <string>Standard AEPs:</string>
                  </property>
                 </widget>
                </item>
@@ -977,6 +936,128 @@
                  </property>
                  <property name="text">
                   <string>63.2%</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="aep_rare_label">
+                 <property name="text">
+                  <string>Rare AEPs:</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QCheckBox" name="aep_checkbox_1_in_200">
+                 <property name="styleSheet">
+                  <string notr="true">QCheckBox {
+    padding: 1px;
+}</string>
+                 </property>
+                 <property name="text">
+                  <string>1 in 200</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QCheckBox" name="aep_checkbox_1_in_500">
+                 <property name="styleSheet">
+                  <string notr="true">QCheckBox {
+    padding: 1px;
+}</string>
+                 </property>
+                 <property name="text">
+                  <string>1 in 500</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QCheckBox" name="aep_checkbox_1_in_1000">
+                 <property name="styleSheet">
+                  <string notr="true">QCheckBox {
+    padding: 1px;
+}</string>
+                 </property>
+                 <property name="text">
+                  <string>1 in 1000</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QCheckBox" name="aep_checkbox_1_in_2000">
+                 <property name="styleSheet">
+                  <string notr="true">QCheckBox {
+    padding: 1px;
+}</string>
+                 </property>
+                 <property name="text">
+                  <string>1 in 2000</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="aep_frequent_label">
+                 <property name="text">
+                  <string>Frequent AEPs:</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QCheckBox" name="aep_checkbox_2ey">
+                 <property name="styleSheet">
+                  <string notr="true">QCheckBox {
+    padding: 1px;
+}</string>
+                 </property>
+                 <property name="text">
+                  <string>2EY</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QCheckBox" name="aep_checkbox_3ey">
+                 <property name="styleSheet">
+                  <string notr="true">QCheckBox {
+    padding: 1px;
+}</string>
+                 </property>
+                 <property name="text">
+                  <string>3EY</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QCheckBox" name="aep_checkbox_4ey">
+                 <property name="styleSheet">
+                  <string notr="true">QCheckBox {
+    padding: 1px;
+}</string>
+                 </property>
+                 <property name="text">
+                  <string>4EY</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QCheckBox" name="aep_checkbox_6ey">
+                 <property name="styleSheet">
+                  <string notr="true">QCheckBox {
+    padding: 1px;
+}</string>
+                 </property>
+                 <property name="text">
+                  <string>6EY</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QCheckBox" name="aep_checkbox_12ey">
+                 <property name="styleSheet">
+                  <string notr="true">QCheckBox {
+    padding: 1px;
+}</string>
+                 </property>
+                 <property name="text">
+                  <string>12EY</string>
                  </property>
                 </widget>
                </item>

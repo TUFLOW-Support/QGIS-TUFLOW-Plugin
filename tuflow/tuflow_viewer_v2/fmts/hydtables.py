@@ -7,19 +7,17 @@ import numpy as np
 try:
     import pandas as pd
 except ImportError:
-    from ...pt.pytuflow._outputs.pymesh.stubs import pandas as pd
-from qgis.PyQt.QtCore import QSettings
-from qgis.core import QgsVectorLayer
+    from tuflow.pt.pytuflow._outputs.pymesh.stubs import pandas as pd
+from qgis.core import QgsVectorLayer, QgsFeature
 
 from .time_series_mixin import TimeSeriesMixin
+from .tvoutput import FeatureLocation
+from ..enums import Domain
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import HydTablesCheck as HydTablesCheckBase, TuflowPath
-else:
-    from tuflow.pt.pytuflow import HydTablesCheck as HydTablesCheckBase, TuflowPath
+from tuflow.pt.pytuflow import HydTablesCheck as HydTablesCheckBase, TuflowPath
 
 if typing.TYPE_CHECKING:
-    from ..widgets.tv_plot_widget.plotsourceitem import PlotSourceItem
+    from ..plotting.plotsourceitem import PlotSourceItem
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
@@ -32,6 +30,9 @@ class HydTablesCheck(HydTablesCheckBase, TimeSeriesMixin):
     DRIVER_NAME = 'Hydraulic Tables Check'
     LAYER_TYPE = 'HydTable'
     AUTO_LOAD_METHOD = 'OnOpened'
+
+    def selection_location(self, feature: QgsFeature, layer_name: str) -> FeatureLocation:
+        return (feature['ID'] if isinstance(feature['ID'], str) else ''), Domain.HYDRAULIC_TABLE, ''
 
     def __init__(self, fpath: str, layers: list[QgsVectorLayer]):
         fpath = TuflowPath(fpath)  # origin fpath
@@ -62,7 +63,8 @@ class HydTablesCheck(HydTablesCheckBase, TimeSeriesMixin):
                     logger.info(f'Hydraulic Tables Check CSV file does not exist, skipping load: {csv}')
                     return False
                 return True
-        except Exception:
+        except Exception:  # probing an arbitrary file, any failure just means it is not this format
+            logger.debug('Not a Hydraulic Tables Check file: {}'.format(fpath), exc_info=True)
             return False
         return False
 

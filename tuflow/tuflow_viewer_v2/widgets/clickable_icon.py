@@ -1,11 +1,8 @@
 from qgis.PyQt.QtWidgets import QWidget
 from qgis.PyQt.QtGui import QPixmap, QPainter, QMouseEvent, QPaintEvent
-from qgis.PyQt.QtCore import pyqtSignal, QSettings
+from qgis.PyQt.QtCore import pyqtSignal
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...compatibility_routines import QT_LEFT_BUTTON
-else:
-    from tuflow.compatibility_routines import QT_LEFT_BUTTON
+from tuflow.compatibility_routines import QT_LEFT_BUTTON
 
 
 class ClickableIcon(QWidget):

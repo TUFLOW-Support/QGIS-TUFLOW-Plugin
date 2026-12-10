@@ -5,12 +5,9 @@ from qgis.core import QgsDateTimeRange
 from qgis.gui import QgisInterface
 from qgis.utils import iface
 from qgis.PyQt.QtWidgets import QDockWidget, QToolButton, QDoubleSpinBox, QComboBox, QDateTimeEdit, QSlider, QWidget, QPushButton
-from qgis.PyQt.QtCore import QDateTime, QDate, QTime, QSettings
+from qgis.PyQt.QtCore import QDateTime, QDate, QTime
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ..compatibility_routines import QT_TIMESPEC_UTC
-else:
-    from tuflow.compatibility_routines import QT_TIMESPEC_UTC
+from tuflow.compatibility_routines import QT_TIMESPEC_UTC
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
@@ -99,20 +96,38 @@ class TemporalControllerWidget:
     def currentTime(self) -> datetime:
         if not self._controller:
             return self._cur_time
+        return self.time_for_frame(self._time_slider.value())
+
+    def time_for_frame(self, frame: int) -> datetime:
         try:
-            td = timedelta(**{self.units: self._time_slider.value() * self.timestep})
+            td = timedelta(**{self.units: frame * self.timestep})
         except TypeError:
             if self.units == 'months':
-                td = timedelta(days=self._time_slider.value() * self.timestep * 30)
+                td = timedelta(days=frame * self.timestep * 30)
             elif self.units == 'years':
-                td = timedelta(days=self._time_slider.value() * self.timestep * 365)
+                td = timedelta(days=frame * self.timestep * 365)
             elif self.units == 'decades':
-                td = timedelta(days=self._time_slider.value() * self.timestep * 365 * 10)
+                td = timedelta(days=frame * self.timestep * 365 * 10)
             elif self.units == 'centuries':
-                td = timedelta(days=self._time_slider.value() * self.timestep * 365 * 100)
+                td = timedelta(days=frame * self.timestep * 365 * 100)
             else:
                 return self.timestep
         return self.start_time + td
+
+    def frame_times(self) -> list[datetime]:
+        """The time of every frame of the temporal controller animation."""
+        if not self._controller:
+            return []
+        return [self.time_for_frame(i) for i in range(self._time_slider.maximum() + 1)]
+
+    @property
+    def frame(self) -> int:
+        return self._time_slider.value() if self._controller else 0
+
+    @frame.setter
+    def frame(self, value: int):
+        if self._controller:
+            self._time_slider.setValue(value)
 
     def setCurrentTime(self, dt: datetime):
         if not self._controller:

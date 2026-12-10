@@ -1,14 +1,10 @@
 from qgis.PyQt.QtWidgets import (QWidget, QCheckBox, QComboBox, QSpacerItem, QSpinBox, QLabel,
                                  QToolButton)
-from qgis.PyQt.QtCore import QSettings
 
 from .action import DepthAverageWidgetAction
 from .action import DepthAverageWidget
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ....compatibility_routines import QT_SIZE_POLICY_EXPANDING, QT_SIZE_POLICY_MAXIMUM
-else:
-    from tuflow.compatibility_routines import QT_SIZE_POLICY_EXPANDING, QT_SIZE_POLICY_MAXIMUM
+from tuflow.compatibility_routines import QT_SIZE_POLICY_EXPANDING, QT_SIZE_POLICY_MAXIMUM
 
 
 class SingleLevelWidget(DepthAverageWidget):

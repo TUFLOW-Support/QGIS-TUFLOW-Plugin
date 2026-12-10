@@ -1,6 +1,7 @@
 import typing
 from collections import OrderedDict
 import os
+from datetime import datetime
 
 try:
     import plotly.express as px
@@ -16,19 +17,17 @@ from qgis.gui import QgsVertexMarker, QgsMapCanvasItem, QgsRubberBand, QgsMapToo
 # from .ui_plot_window import Ui_PlotWindow
 from .ui_plot_window_dock import Ui_PlotWindow
 from ..tvinstance import get_viewer_instance
+from ..enums import SelectionType
 from .tv_plot_widget.base_plot_widget import TVPlotWidget
 from .tv_plot_widget.colours import ColourAllocator
 from ..theme import TuflowViewerTheme
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...compatibility_routines import (QT_KEY_ESCAPE, QT_DOCK_WIDGET_AREA_ALL, QT_DOCK_WIDGET_AREA_NONE,
+from tuflow.compatibility_routines import (QT_KEY_ESCAPE, QT_DOCK_WIDGET_AREA_ALL, QT_DOCK_WIDGET_AREA_NONE,
                                            QT_WINDOW_TYPE, QT_EVENT_KEY_PRESS)
-else:
-    from tuflow.compatibility_routines import (QT_KEY_ESCAPE, QT_DOCK_WIDGET_AREA_ALL, QT_DOCK_WIDGET_AREA_NONE,
-                                               QT_WINDOW_TYPE, QT_EVENT_KEY_PRESS)
 
 if typing.TYPE_CHECKING:
     from ..tuflow_viewer import TuflowViewer
+    from ..fmts.tvoutput import TuflowViewerOutput
 
 
 def _rgbf_to_str(rgbf: tuple[float]) -> str:
@@ -46,6 +45,7 @@ class PlotWindow(QgsDockWidget, Ui_PlotWindow):
     def __init__(self, tuflow_viewer: 'TuflowViewer', id_: int = -1):
         super().__init__(tuflow_viewer.iface.mainWindow())
         self._window_id = id_
+        self._rejected = False
         self._markers = []
         self._lines = OrderedDict()
 
@@ -96,8 +96,8 @@ class PlotWindow(QgsDockWidget, Ui_PlotWindow):
             colours = [QColor(*c).name() for c in colours]
         if px is not None:
             colours += px.colors.qualitative.Plotly
-        self._marker_colours = ColourAllocator(colours)
-        self._line_colours = ColourAllocator(colours)
+        # drawn markers and lines can be shown together in the same plot, so their colours must not clash
+        self._marker_colours = self._line_colours = ColourAllocator(colours)
 
         self.view2_first_show = True  # to track if view2 is shown for the first time
 
@@ -117,13 +117,6 @@ class PlotWindow(QgsDockWidget, Ui_PlotWindow):
     def closeEvent(self, event: QCloseEvent):
         QSettings().setValue('tuflow_viewer/plot_window/state', self.saveGeometry())
         self.reject()
-        for tab_widget in [self.tabWidget_view1, self.tabWidget_view2]:
-            count = tab_widget.count()
-            for i in range(tab_widget.count()):
-                j = count - i - 1
-                plot_widget = tab_widget.widget(j)
-                plot_widget.close()
-                tab_widget.remove_tab(j)
         super().closeEvent(event)
 
     def changeEvent(self, event):
@@ -144,6 +137,9 @@ class PlotWindow(QgsDockWidget, Ui_PlotWindow):
             self.child = None
 
     def reject(self):
+        if self._rejected:  # close() below triggers closeEvent, which calls reject() again
+            return
+        self._rejected = True
         _ = [self.tabWidget_view1.widget(i).close() for i in range(self.tabWidget_view1.count())]
         _ = [self.tabWidget_view2.widget(i).close() for i in range(self.tabWidget_view2.count())]
         self.closed.emit(self)
@@ -216,14 +212,14 @@ class PlotWindow(QgsDockWidget, Ui_PlotWindow):
         for tab_widget in [self.tabWidget_view1, self.tabWidget_view2]:
             for i in range(tab_widget.count()):
                 plot_widget = tab_widget.widget(i)
-                if plot_widget.is_draw_tool_active() and tool != plot_widget.draw_tool:
-                    plot_widget.toggle_draw_tool(False)
-                if plot_widget.is_selection_tool_active() and tool.action() != plot_widget.selection_tool_action:
-                    plot_widget.toggle_selection_tool(False)
+                if plot_widget.drawing.is_active() and tool != plot_widget.drawing.tool:
+                    plot_widget.drawing.toggle(False)
+                if plot_widget.selection_tool.active and tool.action() != plot_widget.selection_tool.action:
+                    plot_widget.selection_tool.toggle(False)
 
     def next_colour(self, geom: str, sel_type: str) -> str:
         colours = self._marker_colours if geom == 'marker' else self._line_colours
-        return colours.next_colour(unique=sel_type == 'drawn')  # drawn items should use unique colours as it is used as an identifier
+        return colours.next_colour(unique=sel_type == SelectionType.DRAWN)  # drawn items should use unique colours as it is used as an identifier
 
     def release_colour(self, name: str, geom: str, sel_type: str):
         colours = self._marker_colours if geom == 'marker' else self._line_colours
@@ -288,39 +284,39 @@ class PlotWindow(QgsDockWidget, Ui_PlotWindow):
             for i in range(tab_widget.count()):
                 w = tab_widget.widget(i)
                 if isinstance(item, QgsVertexMarker) and tab_widget.tabText(i) in ['Time Series', 'Profile']:
-                    w.draw_tool_updated(item, False)
-                elif isinstance(item, QgsRubberBand) and tab_widget.tabText(i) in ['Section', 'Curtain']:
-                    w.draw_tool_updated(item, False, self._lines[item])
+                    w.drawing.on_tool_updated(item, False)
+                elif isinstance(item, QgsRubberBand) and tab_widget.tabText(i) in ['Time Series', 'Section', 'Curtain']:
+                    w.drawing.on_tool_updated(item, False, self._lines[item])
 
     def plot_linking_changed(self, plot_widget: TVPlotWidget, linked: bool):
-        if not linked and plot_widget.is_origin_plot:
-            plot_widget.is_origin_plot = False
+        if not linked and plot_widget.linker.is_origin:
+            plot_widget.linker.is_origin = False
             new_origin = None
             for w in self.find_plot_widgets(plot_widget):
                 if w == plot_widget:
                     continue
-                if w.plot_linker.active:
+                if w.linker.enabled:
                     new_origin = w
-                    new_origin.set_linked_plot(new_origin)
+                    new_origin.linker.link_to(new_origin)
                     break
             if new_origin:
                 self.set_origin_plot(new_origin)
 
     def origin_plot(self, plot_type: TVPlotWidget) -> TVPlotWidget:
         for w in self.find_plot_widgets(plot_type):
-            if w.is_origin_plot:
+            if w.linker.is_origin:
                 return w
         return plot_type
 
     def set_origin_plot(self, plot_widget: TVPlotWidget):
         for w in self.find_plot_widgets(plot_widget):
-            w.set_linked_plot(plot_widget)
+            w.linker.link_to(plot_widget)
 
     def find_new_origin_plot(self, plot_widget: TVPlotWidget) -> TVPlotWidget | None:
         for w in self.find_plot_widgets(plot_widget):
-            if w == plot_widget or not w.plot_linker.active:
+            if w == plot_widget or not w.linker.enabled:
                 continue
-            w.is_origin_plot = True
+            w.linker.is_origin = True
             w.plot_graph.getViewBox().setXLink(None)
             return w
         return None
@@ -336,5 +332,14 @@ class PlotWindow(QgsDockWidget, Ui_PlotWindow):
         for tab_widget in [self.tabWidget_view1, self.tabWidget_view2]:
             for i in range(tab_widget.count()):
                 w = tab_widget.widget(i)
-                if w._geom_type == geom_type:
+                if w.uses_geom_type(geom_type):
                     yield w
+
+    def update_reference_time(self, output: 'TuflowViewerOutput', old_reference_time: datetime):
+        for viewid in range(1, 3):
+            view = getattr(self, f'tabWidget_view{viewid}', None)
+            if not view:
+                continue
+            for tabid in range(view.count()):
+                widget = view.widget(tabid)
+                widget.update_reference_time(output, old_reference_time)

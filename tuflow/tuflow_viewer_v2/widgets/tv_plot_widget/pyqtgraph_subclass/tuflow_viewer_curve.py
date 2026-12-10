@@ -1,22 +1,18 @@
 import typing
 
 import numpy as np
-from qgis.PyQt.QtCore import QRect, QSettings
+from qgis.PyQt.QtCore import QRect
 from qgis.PyQt.QtWidgets import QToolTip
 
 from ....tvinstance import get_viewer_instance
-from ..plotsourceitem import PlotSourceItem
+from ....plotting.plotsourceitem import PlotSourceItem
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from .....pyqtgraph import mkPen
-    from .....compatibility_routines import QT_RIGHT_BUTTON
-else:
-    from tuflow.pyqtgraph import mkPen
-    from tuflow.compatibility_routines import QT_RIGHT_BUTTON
+from tuflow.pyqtgraph import mkPen
+from tuflow.compatibility_routines import QT_RIGHT_BUTTON
 
 if typing.TYPE_CHECKING:
     from ...tv_plot_widget.base_plot_widget import TVPlotWidget
-    from .....pyqtgraph import ViewBox
+    from tuflow.pyqtgraph import ViewBox
 
 
 class TuflowViewerCurve:
@@ -24,7 +20,8 @@ class TuflowViewerCurve:
     def __init__(self, *args, **kwargs):
         self._src_item = None
         self.opts = {}
-        self.hover_colour = None
+        self.hover_colour = None  # also identifies the palette colour in use, so it isn't restyled
+        self.tooltip_colour = None  # tooltip border colour when the item has been restyled
         self.sel_type = ''
         self.plot_type = ''
         self.result_name = ''
@@ -32,6 +29,8 @@ class TuflowViewerCurve:
         self.data_type = ''
         self.data_type_pretty = ''
         self.loc = ''
+        self.custom_label = None  # user defined legend text, overrides the generated text
+        self.default_style = None  # style before the user configured it, so it can be reset
         self.geom = ''
         self.is_geometry = False
         self.selected = False
@@ -66,7 +65,7 @@ class TuflowViewerCurve:
         self.data_type_pretty = self.create_pretty_data_type_string(src_item.data_type)
         self.loc = src_item.loc
         self.geom = src_item.geom
-        self.is_geometry = src_item.output.LAYER_TYPE == 'Surface' if src_item.output is not None else False
+        self.is_geometry = src_item.output.is_surface if src_item.output is not None else False
         self.sel_type = src_item.sel_type
         self.channel_ids = src_item.channel_ids
         self.node_ids = np.array(src_item.node_ids)
@@ -105,8 +104,11 @@ class TuflowViewerCurve:
                 f'color: {get_viewer_instance().theme.palette.text().color().name() if get_viewer_instance() else colour};' \
                 f'background-color: {get_viewer_instance().theme.palette.base().color().name() if get_viewer_instance() else bg_colour};' \
                 'border-radius: 4px;' \
-                'padding: 2px;'.format(self.hover_colour)
-        self.getViewWidget().setStyleSheet('QToolTip { ' + style + '}')
+                'padding: 2px;'.format(self.tooltip_colour or self.hover_colour)
+        sheet = 'QToolTip { ' + style + '}'
+        view = self.getViewWidget()
+        if view.styleSheet() != sheet:  # re-applying an identical sheet restyles the widget on every mouse move
+            view.setStyleSheet(sheet)
         QToolTip.showText(self.hover_pos, self.hover_text, self.getViewWidget(), QRect(), -1)
 
     def mousePressEvent(self, event):

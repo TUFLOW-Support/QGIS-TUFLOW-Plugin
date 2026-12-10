@@ -2,18 +2,12 @@ from pathlib import Path
 import pandas as pd
 
 from qgis.core import QgsMapLayer, QgsVectorLayer
-from qgis.PyQt.QtCore import QSettings
 
 from .time_series_mixin import TimeSeriesMixin
 from .gpkg_mixin import GPKGMixin
-from ..tvinstance import get_viewer_instance
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import TPC as TPCBase
-    from ...pt.pytuflow._pytuflow_types import TuflowPath
-else:  # when running tests outside of QGIS environment
-    from tuflow.pt.pytuflow import TPC as TPCBase
-    from tuflow.pt.pytuflow._pytuflow_types import TuflowPath
+from tuflow.pt.pytuflow import TPC as TPCBase
+from tuflow.pt.pytuflow._pytuflow_types import TuflowPath
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
@@ -50,6 +44,17 @@ class TPC(TPCBase, TimeSeriesMixin, GPKGMixin):
         This is used to determine if the handler is suitable for the file.
         """
         return TPCBase._looks_like_this(Path(fpath))
+
+    def data_types(self, filter_by: str = None) -> list[str]:
+        data_types = super().data_types(filter_by)
+        if self.node_count == 0:
+            if 'bed level' in data_types:
+                data_types.remove('bed level')
+            if 'pipes' in data_types:
+                data_types.remove('pipes')
+            if 'pits' in data_types:
+                data_types.remove('pits')
+        return data_types
 
     def _create_map_layers_from_tpc(self) -> list[QgsMapLayer]:
         logger.debug('Creating map layers from TPC...')
@@ -125,5 +130,5 @@ class TPC(TPCBase, TimeSeriesMixin, GPKGMixin):
         return map_layers
 
     def section(self, *args, **kwargs) -> pd.DataFrame:
-        kwargs['branch_limit'] = get_viewer_instance().settings.long_plot_branch_limit
+        kwargs['branch_limit'] = self.services.settings.long_plot_branch_limit
         return super().section(*args, **kwargs)

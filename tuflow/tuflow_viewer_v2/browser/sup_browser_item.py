@@ -6,7 +6,7 @@ from qgis.PyQt import QtGui
 from ..tvinstance import get_viewer_instance
 from ..fmts.xmdf import XMDF
 from ..fmts.dat import DAT
-from ...pt.pytuflow.results import ResultTypeError
+from tuflow.pt.pytuflow.results import ResultTypeError
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
@@ -34,7 +34,7 @@ class SUPBrowserItem(QgsDataItem):
                 output = XMDF(self.path())
             else:
                 output = DAT(self.path())
-            get_viewer_instance().load_output(output)
+            get_viewer_instance().loader.load_output(output)
         except FileNotFoundError:
             logger.error(f'File not found: {self.path()}')  # should not get here since the file was drag/dropped
         except EOFError:
@@ -42,7 +42,7 @@ class SUPBrowserItem(QgsDataItem):
         except ResultTypeError:
             logger.error(f'Failed to load file using TPC driver: {self.path()}')
         except Exception as e:
-            logger.error(f'Unexpected error: {e}')
+            logger.error(f'Unexpected error: {e}', exc_info=True)
         return True
 
     def hasDragEnabled(self):
@@ -59,5 +59,5 @@ class SUPBrowserItem(QgsDataItem):
     def icon(self):
         try:
             return get_viewer_instance().icon('superhero.svg', use_qgis_theme=True)
-        except Exception:
+        except AttributeError:
             return QtGui.QIcon()

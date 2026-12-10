@@ -5,7 +5,7 @@ from qgis.PyQt import QtGui
 
 from ..tvinstance import get_viewer_instance
 from ..fmts.fmts import FMTS
-from ...pt.pytuflow.results import ResultTypeError
+from tuflow.pt.pytuflow.results import ResultTypeError
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
@@ -30,7 +30,7 @@ class GXYBrowserItem(QgsDataItem):
         # Optional: define what happens when user double-clicks
         try:
             output = FMTS(fpath='', dat='', gxy=self.path())
-            get_viewer_instance().load_output(output)
+            get_viewer_instance().loader.load_output(output)
         except FileNotFoundError:
             logger.error(f'File not found: {self.path()}')  # should not get here since the file was drag/dropped
         except EOFError:
@@ -38,7 +38,7 @@ class GXYBrowserItem(QgsDataItem):
         except ResultTypeError:
             logger.error(f'Failed to load file using TPC driver: {self.path()}')
         except Exception as e:
-            logger.error(f'Unexpected error: {e}')
+            logger.error(f'Unexpected error: {e}', exc_info=True)
         return True
 
     def hasDragEnabled(self):
@@ -55,5 +55,5 @@ class GXYBrowserItem(QgsDataItem):
     def icon(self):
         try:
             return get_viewer_instance().icon('gxy_stream.svg', use_qgis_theme=True)
-        except Exception:
+        except AttributeError:
             return QtGui.QIcon()

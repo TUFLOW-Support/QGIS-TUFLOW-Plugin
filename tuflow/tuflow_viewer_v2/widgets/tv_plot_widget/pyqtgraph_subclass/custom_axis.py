@@ -1,9 +1,4 @@
-from qgis.PyQt.QtCore import QSettings
-
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from .....pyqtgraph import AxisItem
-else:
-    from tuflow.pyqtgraph import AxisItem
+from tuflow.pyqtgraph import AxisItem
 
 
 class SecondaryAxisItem(AxisItem):

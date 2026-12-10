@@ -3,7 +3,7 @@ import shutil
 from pathlib import Path
 
 import numpy as np
-from qgis.PyQt.QtCore import QSettings, QTimer
+from qgis.PyQt.QtCore import QTimer
 from qgis.core import QgsRasterLayer, QgsStyle, QgsSingleBandPseudoColorRenderer, QgsColorRampShader
 from qgis.utils import iface
 
@@ -16,16 +16,11 @@ except ImportError:
 
 from .map_output_mixin import MapOutputMixin
 from .nc_grid_layer import NetCDFGridLayer
-from ..tvinstance import get_viewer_instance
 from ..temporal_controller_widget import temporal_controller
 from .copy_on_load_mixin import CopyOnLoadMixin
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import NCGrid as NCGridBase
-    from ...tuflowqgis_dialog import tuflowqgis_scenarioSelection_dialog
-else:
-    from tuflow.pt.pytuflow import NCGrid as NCGridBase
-    from tuflow.tuflowqgis_dialog import tuflowqgis_scenarioSelection_dialog
+from tuflow.pt.pytuflow import NCGrid as NCGridBase
+from tuflow.tuflowqgis_dialog import tuflowqgis_scenarioSelection_dialog
 
 
 import logging
@@ -36,6 +31,7 @@ class NCGrid(NCGridBase, MapOutputMixin, CopyOnLoadMixin):
 
     DRIVER_NAME = 'NetCDF Grid'
     LAYER_TYPE = 'Surface'
+    SUPPORTS_FLUX = True
 
     def __init__(self, fpath: str, layers: QgsRasterLayer = (), layer_names: list[str] = ()):
         self._map_layers = layers
@@ -64,8 +60,8 @@ class NCGrid(NCGridBase, MapOutputMixin, CopyOnLoadMixin):
         self._teardown_viewer_output_mixin()
         try:
             iface.mapCanvas().temporalRangeChanged.disconnect(self._update_band_from_time)
-        except Exception as e:
-            logger.debug(f'Error occurred: {e}')
+        except (TypeError, RuntimeError) as e:
+            logger.debug(f'[NCGrid.close - temporalRangeChanged.disconnect] Error occurred: {e}')
 
     @staticmethod
     def format_compatible(fpath: Path | str) -> bool:
@@ -83,7 +79,6 @@ class NCGrid(NCGridBase, MapOutputMixin, CopyOnLoadMixin):
         QTimer.singleShot(300, lambda: self._set_data_source_delayed(new_fpath))
 
     def _set_data_source_delayed(self, new_fpath: Path):
-        from ..tvinstance import get_viewer_instance
 
         for lyr in self._map_layers:
             lyr.reload()
@@ -105,19 +100,18 @@ class NCGrid(NCGridBase, MapOutputMixin, CopyOnLoadMixin):
             Path(old_src).unlink()
             shutil.rmtree(Path(old_src).parent, ignore_errors=True)
             logger.info('Deleted previously copied file: {}'.format(old_src))
-        except Exception:
+        except OSError:
             logger.info('Original copied file is locked, cannot remove: {}'.format(old_src))
 
         self.init_temporal_properties()
         self._init_styling(self._map_layers, self._lyr2resultstyle)
-        get_viewer_instance().configure_temporal_controller()
+        self.services.configure_temporal_controller()
 
         logger.info('Successfully sync\'d and reloaded NetCDF grid results.', extra={'messagebar': True})
 
     def _initial_load(self):
-        from ..tvinstance import get_viewer_instance
         if not self._map_layers:
-            if get_viewer_instance().settings.copy_results_on_load:
+            if self.services.settings.copy_results_on_load:
                 orig = self.fpath
                 self.fpath = self.copy(Path(self.fpath))
                 self._copied_files[str(self.fpath)] = (orig, os.path.getmtime(orig))
@@ -145,7 +139,7 @@ class NCGrid(NCGridBase, MapOutputMixin, CopyOnLoadMixin):
                 self.lyr2layer_name[lyr.id()] = layer_name
                 layers.append(lyr)
                 self._lyr2output[lyr.id()] = self
-                if get_viewer_instance().temporal_settings_initialised and not lyr.static:
+                if self.services.temporal.initialised and not lyr.static:
                     cur_time = temporal_controller.currentTime() if temporal_controller.currentTime() is not None else self.reference_time
                     band = lyr.get_band_from_time(cur_time)
                 else:

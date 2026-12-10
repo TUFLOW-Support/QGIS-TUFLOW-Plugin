@@ -4,37 +4,35 @@ from datetime import datetime
 from pathlib import Path
 
 from qgis.core import QgsMapLayer
-from qgis.PyQt.QtCore import QSettings
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import TuflowPath
-else:
-    from tuflow.pt.pytuflow import TuflowPath
+from ..output_services import OutputServicesUser
+
+from tuflow.pt.pytuflow import TuflowPath
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
 
 
-class CopyOnLoadMixin:
+class CopyOnLoadMixin(OutputServicesUser):
     """Mixin to add copy on load functionality to mesh drivers."""
 
     def mapped_paths(self):
-        from ...tuflow_plugin_cache import get_cached_content
+        from tuflow.tuflow_plugin_cache import get_cached_content
         mapped_paths = get_cached_content('tuflow_viewer/copied_results/mapped_paths.json', str)
         return json.loads(mapped_paths) if mapped_paths else {}
 
     def save_mapped_paths(self, mapped_paths: dict):
-        from ...tuflow_plugin_cache import save_cached_content
+        from tuflow.tuflow_plugin_cache import save_cached_content
         save_cached_content('tuflow_viewer/copied_results/mapped_paths.json', json.dumps(mapped_paths, indent=2))
 
     def new_path(self, fpath: Path | str) -> Path:
-        from ...tuflow_plugin_cache import cache_dir
+        from tuflow.tuflow_plugin_cache import cache_dir
         fpath = Path(fpath)
         name = f'{fpath.stem}_{fpath.suffix[1:]}_{hex(int(datetime.now().timestamp()))[2:]}_{hex(int(os.path.getmtime(fpath)))[2:]}'
         return Path(cache_dir('tuflow_viewer/copied_results')) / name / fpath.name
 
     def copy(self, fpath: Path) -> Path:
-        from ...utils.copy_file import copy_file_with_progbar
+        from tuflow.utils.copy_file import copy_file_with_progbar
         from qgis.utils import iface
 
         logger.info('Copying file before loading into QGIS')
@@ -51,7 +49,7 @@ class CopyOnLoadMixin:
                 with open(dst, 'rb+'):
                     pass
                 # old file is not locked, safe to copy over
-            except Exception:
+            except OSError:
                 dst = self.new_path(fpath)
                 logger.info('Original copied file is locked, copying to a new location')
 
@@ -65,8 +63,7 @@ class CopyOnLoadMixin:
         return dst
 
     def reload_layer(self, layer: QgsMapLayer, copied_map: dict):
-        from ...utils.copy_file import copy_file_with_progbar
-        from ..tvinstance import get_viewer_instance
+        from tuflow.utils.copy_file import copy_file_with_progbar
         from qgis.utils import iface
 
         copied_map = {Path(p): v for p, v in copied_map.items()}
@@ -91,7 +88,7 @@ class CopyOnLoadMixin:
         parent = iface.mainWindow() if iface is not None else None
         if not new_dst.parent.exists():
             new_dst.parent.mkdir(parents=True)
-        output = get_viewer_instance().map_layer_to_output(layer)
+        output = self.services.map_layer_to_output(layer)
         mapped_paths = self.mapped_paths()
         mapped_paths[str(src)] = [str(new_dst), os.path.getmtime(src)]
         self.save_mapped_paths(mapped_paths)

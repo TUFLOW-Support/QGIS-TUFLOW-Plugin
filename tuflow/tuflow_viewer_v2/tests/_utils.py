@@ -3,26 +3,24 @@ import contextlib
 from unittest import TestCase
 
 
+def ensure_viewer_instance():
+    """Creates the plugin's TuflowViewer if it doesn't exist yet (production code creates it explicitly in
+    the plugin's initGui).
+    """
+    from qgis.utils import iface
+    from tuflow.tuflow_viewer_v2.tvinstance import create_viewer, get_viewer_instance
+    return get_viewer_instance() or create_viewer(iface)
+
+
 class TuflowViewerTestCase(TestCase):
 
     def setUp(self):
-        try:
-            from PyQt5.QtCore import QSettings
-        except ImportError:
-            from PyQt6.QtCore import QSettings
-        QSettings().setValue('TUFLOW/TestCase', True)
-        from ..tvinstance import get_viewer_instance
-        self.old_copy_on_load_setting = get_viewer_instance().settings.copy_results_on_load
-        get_viewer_instance().settings.copy_results_on_load = False
+        viewer = ensure_viewer_instance()
+        self.old_copy_on_load_setting = viewer.settings.copy_results_on_load
+        viewer.settings.copy_results_on_load = False
 
     def tearDown(self):
-        try:
-            from PyQt5.QtCore import QSettings
-        except ImportError:
-            from PyQt6.QtCore import QSettings
-        QSettings().setValue('TUFLOW/TestCase', False)
-        from ..tvinstance import get_viewer_instance
-        get_viewer_instance().settings.copy_results_on_load = self.old_copy_on_load_setting
+        ensure_viewer_instance().settings.copy_results_on_load = self.old_copy_on_load_setting
 
 
 def get_dataset_path(name: str, dataset_type: str) -> Path | None:
@@ -64,13 +62,13 @@ def add_layers_to_qgis(layers):
 @contextlib.contextmanager
 def add_result_to_viewer(result):
     from qgis.core import QgsProject
-    from ..tvinstance import get_viewer_instance
+    from tuflow.tuflow_viewer_v2.tvinstance import get_viewer_instance
     layers = [x.id() for x in result.map_layers()]
     try:
-        get_viewer_instance().load_output(result)
+        get_viewer_instance().loader.load_output(result)
         yield result
     finally:
-        from .stubs.qgis_stubs import QGIS
+        from tuflow.tuflow_viewer_v2.tests.stubs.qgis_stubs import QGIS
         QGIS.iface.setActiveLayer(None)
         QgsProject.instance().removeMapLayers(layers)
 
@@ -78,13 +76,13 @@ def add_result_to_viewer(result):
 @contextlib.contextmanager
 def add_results_to_viewer(results):
     from qgis.core import QgsProject
-    from ..tvinstance import get_viewer_instance
+    from tuflow.tuflow_viewer_v2.tvinstance import get_viewer_instance
     layers = [x.id() for result in results for x in result.map_layers()]
     try:
         for result in results:
-            get_viewer_instance().load_output(result)
+            get_viewer_instance().loader.load_output(result)
         yield results
     finally:
-        from .stubs.qgis_stubs import QGIS
+        from tuflow.tuflow_viewer_v2.tests.stubs.qgis_stubs import QGIS
         QGIS.iface.setActiveLayer(None)
         QgsProject.instance().removeMapLayers(layers)

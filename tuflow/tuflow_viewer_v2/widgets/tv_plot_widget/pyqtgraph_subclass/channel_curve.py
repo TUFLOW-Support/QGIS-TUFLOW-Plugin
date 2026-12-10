@@ -1,13 +1,9 @@
-from qgis.PyQt.QtCore import QPointF, pyqtSignal, QSettings
+from qgis.PyQt.QtCore import QPointF, pyqtSignal
 from qgis.PyQt.QtWidgets import QGraphicsSceneHoverEvent
 from qgis.PyQt.QtGui import QColor
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from .....pyqtgraph import PlotCurveItem, mkPen
-    from .....pyqtgraph.GraphicsScene.mouseEvents import HoverEvent
-else:
-    from tuflow.pyqtgraph import PlotCurveItem, mkPen
-    from tuflow.pyqtgraph.GraphicsScene.mouseEvents import HoverEvent
+from tuflow.pyqtgraph import PlotCurveItem, mkPen
+from tuflow.pyqtgraph.GraphicsScene.mouseEvents import HoverEvent
 
 
 class ChannelCurve(PlotCurveItem):

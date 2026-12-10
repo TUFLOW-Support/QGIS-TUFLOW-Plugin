@@ -1,7 +1,7 @@
-from .stubs.qgis_stubs import QGIS
+from tuflow.tuflow_viewer_v2.tests.stubs.qgis_stubs import QGIS
 
-from ._utils import TuflowViewerTestCase
-from ..tvdeveloper_tools import Profiler
+from tuflow.tuflow_viewer_v2.tests._utils import TuflowViewerTestCase
+from tuflow.tuflow_viewer_v2.tvdeveloper_tools import Profiler
 
 
 class TestProfiler(TuflowViewerTestCase):

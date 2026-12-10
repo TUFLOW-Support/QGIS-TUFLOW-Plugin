@@ -1,17 +1,12 @@
 from pathlib import Path
 import pandas as pd
 
-from qgis.PyQt.QtCore import QSettings
 from qgis.core import QgsVectorLayer
 
 from .time_series_mixin import TimeSeriesMixin
 from .gpkg_mixin import GPKGMixin
-from ..tvinstance import get_viewer_instance
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import GPKG1D as GPKG1DBase
-else:
-    from tuflow.pt.pytuflow import GPKG1D as GPKG1DBase
+from tuflow.pt.pytuflow import GPKG1D as GPKG1DBase
 
 
 import logging
@@ -42,6 +37,12 @@ class GPKG1D(GPKG1DBase, TimeSeriesMixin, GPKGMixin):
                     self._map_layers.append(lyr)
                     self._lyr2output[lyr.id()] = self
                     self._lyr2resultstyle[lyr.id()] = 'Water Level'
+            if self.poly_count:
+                lyr = self._create_gpkg_layer(self, self.gis_layer_r_fpath, self._create_gis_layer_from_file)
+                if lyr is not None:
+                    self._map_layers.append(lyr)
+                    self._lyr2output[lyr.id()] = self
+                    self._lyr2resultstyle[lyr.id()] = 'Rainfall'
 
         # QGIS specific
         self.init_temporal_properties()
@@ -59,5 +60,5 @@ class GPKG1D(GPKG1DBase, TimeSeriesMixin, GPKGMixin):
         return GPKG1DBase._looks_like_this(Path(fpath))
 
     def section(self, *args, **kwargs) -> pd.DataFrame:
-        kwargs['branch_limit'] = get_viewer_instance().settings.long_plot_branch_limit
+        kwargs['branch_limit'] = self.services.settings.long_plot_branch_limit
         return super().section(*args, **kwargs)

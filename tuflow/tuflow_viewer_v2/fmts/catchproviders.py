@@ -2,19 +2,15 @@ import typing
 from datetime import datetime, timezone
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QSettings, QDateTime, QDate, QTime, QTimeZone
+from qgis.PyQt.QtCore import QDateTime, QDate, QTime, QTimeZone
 from qgis.core import QgsMeshLayer, QgsMeshDatasetIndex, QgsStyle, QgsColorRampShader
 from qgis.utils import iface
 
 from .xmdf import XMDF
 from .ncmesh import NCMesh
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow._outputs.helpers.catch_providers import CATCHProvider as CATCHProviderBase
-    from ...pt.pytuflow.misc import CaseInsDict
-else:  # when running tests outside of QGIS environment
-    from tuflow.pt.pytuflow._outputs.helpers.catch_providers import CATCHProvider as CATCHProviderBase
-    from tuflow.pt.pytuflow.misc import CaseInsDict
+from tuflow.pt.pytuflow._outputs.helpers.catch_providers import CATCHProvider as CATCHProviderBase
+from tuflow.pt.pytuflow.misc import CaseInsDict
 
 
 class CATCHProvider(CATCHProviderBase):

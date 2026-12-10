@@ -1,20 +1,13 @@
 import os
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QSettings
 
 from .copy_on_load_mixin import CopyOnLoadMixin
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow._outputs.helpers.mesh_driver_qgis import QgisMeshDriver
-    from ...pt.pytuflow._outputs.helpers.mesh_driver_qgis_xmdf import QgisXmdfMeshDriver
-    from ...pt.pytuflow._outputs.helpers.mesh_driver_qgis_dat import QgisDATMeshDriver
-    from ...pt.pytuflow._outputs.helpers.mesh_driver_qgis_nc import QgisNcMeshDriver
-else:  # when running tests outside of QGIS environment
-    from tuflow.pt.pytuflow._outputs.helpers.mesh_driver_qgis import QgisMeshDriver
-    from tuflow.pt.pytuflow._outputs.helpers.mesh_driver_qgis_xmdf import QgisXmdfMeshDriver
-    from tuflow.pt.pytuflow._outputs.helpers.mesh_driver_qgis_dat import QgisDATMeshDriver
-    from tuflow.pt.pytuflow._outputs.helpers.mesh_driver_qgis_nc import QgisNcMeshDriver
+from tuflow.pt.pytuflow._outputs.helpers.mesh_driver_qgis import QgisMeshDriver
+from tuflow.pt.pytuflow._outputs.helpers.mesh_driver_qgis_xmdf import QgisXmdfMeshDriver
+from tuflow.pt.pytuflow._outputs.helpers.mesh_driver_qgis_dat import QgisDATMeshDriver
+from tuflow.pt.pytuflow._outputs.helpers.mesh_driver_qgis_nc import QgisNcMeshDriver
 
 
 class TVQgisXmdfMeshDriver(QgisXmdfMeshDriver, CopyOnLoadMixin):
@@ -27,9 +20,8 @@ class TVQgisXmdfMeshDriver(QgisXmdfMeshDriver, CopyOnLoadMixin):
         super().__init__(mesh, xmdf)
 
     def load(self):
-        from ..tvinstance import get_viewer_instance
         if not self.lyr:
-            if get_viewer_instance().settings.copy_results_on_load:
+            if self.services.settings.copy_results_on_load:
                 orig = self.xmdf
                 self.xmdf = self.copy(Path(self.xmdf))
                 self.copied_files[str(self.xmdf)] = (orig, os.path.getmtime(orig))
@@ -53,9 +45,8 @@ class TVQgisNcMeshDriver(QgisNcMeshDriver, CopyOnLoadMixin):
         super().__init__(mesh)
 
     def load(self):
-        from ..tvinstance import get_viewer_instance
         if not self.lyr:
-            if get_viewer_instance().settings.copy_results_on_load:
+            if self.services.settings.copy_results_on_load:
                 orig = self.mesh
                 self.mesh = self.copy(Path(self.mesh))
                 self.copied_files[str(self.mesh)] = (orig, os.path.getmtime(orig))

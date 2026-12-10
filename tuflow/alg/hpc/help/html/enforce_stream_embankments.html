@@ -1,0 +1,29 @@
+<h3>Description</h3>
+
+<p>This tool enforces embankments along streams without blocking part of the channel or adding extra area, as can happen with 2d_zsh breaklines.</p>
+
+<p>It creates 2d_zsh polygons (shape_options = MAX) and points that TUFLOW applies as a TIN. The polygons raise the grid cell edges on the landward side of each breakline, so the channel is not blocked where the grid cells are coarse compared with the channel flow width.</p>
+
+<p>Inputs: breaklines (any number), a 2d_zsh point layer with elevation points snapped to the breaklines, stream points or lines identifying the streamside of each breakline, and the grid check cell polygons.</p>
+
+<p>Breakline vertices without a snapped point can be given elevations interpolated between the snapped points (beyond the first/last snapped point, that point's elevation is held) and are then treated like snapped points. The polygons can be densified to a maximum vertex spacing afterwards; the new vertices get no elevation points, so their elevations are interpolated between known points.</p>
+
+<p>Messages are written to a messages point layer when any occur. Use the 'label' field to label the points. The message level sets the least severe level written (ERROR is always written); DEBUG adds a trace of the search for the matching polygon end. Errors found before processing stop the run without creating 2d_zsh output.</p>
+
+<h3>Parameters</h3>
+
+<ol>
+<li><strong>Breaklines:</strong> The breakline layer(s) for the embankments to be raised.</li>
+<li><strong>Breakline elevation points (2d_zsh points):</strong> A 2d_zsh point layer with elevation points snapped to the breaklines.</li>
+<li><strong>Stream locations (points or lines):</strong> Points or lines used to identify the streamside of each breakline.</li>
+<li><strong>Stream search tolerance:</strong> The maximum distance between a breakline and the nearest stream vertex.</li>
+<li><strong>Grid check cells:</strong> The grid check cell polygons.</li>
+<li><strong>Raise polygon width buffer:</strong> The distance the raise polygons are buffered by.</li>
+<li><strong>Interpolate elevations at breakline vertices:</strong> If checked, breakline vertices without a snapped point are given interpolated elevations.</li>
+<li><strong>Maximum polygon vertex spacing (0 = no densifying):</strong> The maximum spacing between vertices of the output polygons. Set to 0 to not densify.</li>
+<li><strong>Add 'location' field to output points:</strong> If checked, a 'location' field is added to the output points describing where each point was placed.</li>
+<li><strong>Message level (includes more severe levels):</strong> The least severe level of message written to the messages layer (ERROR, WARNING, CHECK or DEBUG).</li>
+<li><strong>2d_zsh polygons:</strong> The output polygon layer (shape_options = MAX).</li>
+<li><strong>2d_zsh points:</strong> The output point layer.</li>
+<li><strong>Messages (written only if there are messages):</strong> The output messages point layer. Not created if there are no messages.</li>
+</ol>

@@ -31,7 +31,7 @@ from .arr_run_worker import ArrRunWorker
 from . import catchments_table
 from .arr_shared_functionality import (
     is_point_layer,
-    is_polygon_layer,
+    is_polygon_or_point_layer,
     is_main_config_candidate,
     populate_feature_combobox,
     populate_layer_combobox,
@@ -574,16 +574,16 @@ class Arr2026Dock(QDockWidget, Ui_arr2026):
     # ------------------------------------------------------------------
 
     def _refresh_bulk_pop_catchments_layer_combobox(self, *args) -> None:
-        """Refreshes ``bulk_pop_catchments_gis_layer_combobox`` with every polygon ("region")
-        vector layer currently loaded in the QGIS project, preserving the current selection if
-        it's still valid."""
+        """Refreshes ``bulk_pop_catchments_gis_layer_combobox`` with every polygon ("region") or
+        point ("centroid") vector layer (any file format, e.g. shapefile or GPKG) currently
+        loaded in the QGIS project, preserving the current selection if it's still valid."""
 
         combobox = self.bulk_pop_catchments_gis_layer_combobox
         layers = (
             (layer_toc, layer_id, tuflowqgis_find_layer(layer_id, search_type='layerid'))
             for layer_toc, layer_id in findAllVectorLyrsWithGroups()
         )
-        populate_layer_combobox(combobox, layers, is_polygon_layer)
+        populate_layer_combobox(combobox, layers, is_polygon_or_point_layer)
         self._on_bulk_pop_catchments_layer_changed()
 
     def _on_bulk_pop_catchments_layer_changed(self, *args) -> None:
@@ -622,9 +622,10 @@ class Arr2026Dock(QDockWidget, Ui_arr2026):
 
     def _on_bulk_pop_catchments_populate_clicked(self) -> None:
         """``bulk_pop_catchments_populate_tool_button``: adds one new row per feature of the
-        polygon layer currently selected in ``bulk_pop_catchments_gis_layer_combobox`` to
-        ``inputs_catchments_table``, each new row's "Catchment Location" set to that feature (GIS method)
-        and its "Name" taken from the field currently selected in ``bulk_pop_catchments_site_id_combobox``.
+        polygon or point layer currently selected in ``bulk_pop_catchments_gis_layer_combobox``
+        to ``inputs_catchments_table``, each new row's "Catchment Location" set to that feature
+        (GIS method) and its "Name" taken from the field currently selected in
+        ``bulk_pop_catchments_site_id_combobox``.
 
         Features already represented by an existing "GIS Layer" row in the table
         (see :meth:`_existing_catchment_gis_selections`) are skipped rather than added again as duplicates.

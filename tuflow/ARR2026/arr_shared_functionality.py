@@ -21,6 +21,9 @@ _CONFIG_JSON_FILE_FILTER = 'Config files (*.json)'
 # json level 1 sections
 JSON_SECTIONS_EXCLUDE_SITE = ["ifd", "events", "temporal_patterns", "climate_change", "preburst", "losses", "arf", "complete_storm", "output", "response_json"]
 
+# File extensions the ARR Data Hub will accept directly as a ``site.catchment_boundary`` upload.
+_UPLOADABLE_BOUNDARY_EXTENSIONS = {'.shp', '.geojson', '.json', '.kml'}
+
 JSON_SKELETON = {
     "site": {},
     "ifd": {},
@@ -47,17 +50,22 @@ JSON_SKELETON = {
 
 # Mapping for aep to ui text and ui object name
 _AEP_MAPPING = {
-    "1 in 2000": ["1 in 2000", "aep_checkbox_1_in_2000"],
-    "1 in 1000": ["1 in 1000", "aep_checkbox_1_in_1000"],
-    "1 in 500": ["1 in 500", "aep_checkbox_1_in_500"],
-    "1 in 200": ["1 in 200", "aep_checkbox_1_in_200"],
     "1%": ["1%", "aep_checkbox_1"],
     "2%": ["2%", "aep_checkbox_2"],
     "5%": ["5%", "aep_checkbox_5"],
     "10%": ["10%", "aep_checkbox_10"],
     "20%": ["20%", "aep_checkbox_20"],
     "50%": ["50%", "aep_checkbox_50"],
-    "63.2%": ["63.2%", "aep_checkbox_63_2"]
+    "63.2%": ["63.2%", "aep_checkbox_63_2"],
+    "1 in 200": ["1 in 200", "aep_checkbox_1_in_200"],
+    "1 in 500": ["1 in 500", "aep_checkbox_1_in_500"],
+    "1 in 1000": ["1 in 1000", "aep_checkbox_1_in_1000"],
+    "1 in 2000": ["1 in 2000", "aep_checkbox_1_in_2000"],
+    "2EY": ["2EY", "aep_checkbox_2ey"],
+    "3EY": ["3EY", "aep_checkbox_3ey"],
+    "4EY": ["4EY", "aep_checkbox_4ey"],
+    "6EY": ["6EY", "aep_checkbox_6ey"],
+    "12EY": ["12EY", "aep_checkbox_12ey"]
 }
 class AEP_MAPPING:
     """Accepts different forms of AEP naming conventions:
@@ -193,6 +201,24 @@ def is_point_layer(layer) -> bool:
     return layer.geometryType() == QgsWkbTypes.GeometryType.PointGeometry
 
 
+def is_polygon_or_point_layer(layer) -> bool:
+    """Returns ``True`` if ``layer`` is a polygon or a point layer, of any file format (shapefile, GPKG, etc).
+    Used to filter the "Catchment Location" GIS layer combobox (``catchments_table.LayerFeatureWidget``)
+    and the bulk-populate catchments GIS layer combobox (``arr2026_dock.Arr2026Dock``)."""
+
+    return is_polygon_layer(layer) or is_point_layer(layer)
+
+
+def is_uploadable_boundary_file(path: str) -> bool:
+    """Returns ``True`` if ``path``'s extension is one the ARR Data Hub accepts directly as a
+    ``site.catchment_boundary`` upload (``.shp``, ``.geojson``, ``.json`` or ``.kml``).
+
+    Any other format (e.g. GPKG) must first be exported to one of these formats
+    (``generate_pytuflow_json.GenerateARRjson.export_catchment_feature_to_shapefile``)."""
+
+    return Path(path).suffix.lower() in _UPLOADABLE_BOUNDARY_EXTENSIONS
+
+
 def populate_layer_combobox(
         combobox: QComboBox,
         layers: Iterable[tuple[str, str, object]],
@@ -255,6 +281,31 @@ def sanitise_filename_part(name: str, fallback: str = 'site') -> str:
     """
 
     return re.sub(r'[^\w\-]+', '_', name or '').strip('_') or fallback
+
+
+def deduplicate_site_names(names: Sequence[str]) -> list[str]:
+    """Returns a copy of ``names`` with duplicates made unique by appending ``_1``, ``_2``, etc
+    to every repeat occurrence after the first.
+
+    Comparison is case-insensitive and ignores leading/trailing whitespace (e.g. ``"Site A"``
+    and ``" site a"`` are treated as the same name), but the *first* occurrence's original
+    text is always preserved unchanged - only the 2nd and subsequent occurrences are suffixed.
+    Used to stop multiple catchments sharing a name from silently overwriting each other's
+    generated ``.json`` config and/or TUFLOW output files (see
+    :meth:`generate_pytuflow_json.GenerateARRjson.build_json_multiple`).
+
+    :param names: the site/catchment names, in table row order.
+    :returns: a new list, the same length/order as ``names``, with duplicates suffixed.
+    """
+
+    seen_counts: dict[str, int] = {}
+    deduplicated: list[str] = []
+    for name in names:
+        key = (name or '').strip().lower()
+        count = seen_counts.get(key, 0)
+        seen_counts[key] = count + 1
+        deduplicated.append(name if count == 0 else f'{name}_{count}')
+    return deduplicated
 
 
 def resolve_config_filename(pattern: str, site_name: str, enum: int) -> str:

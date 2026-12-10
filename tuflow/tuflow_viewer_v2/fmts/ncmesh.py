@@ -2,17 +2,13 @@ from pathlib import Path
 import shutil
 import os
 
-from qgis.PyQt.QtCore import QSettings
 from qgis.core import QgsMeshLayer
 
 from .mesh_mixin import MeshMixin
 from .qgis_mesh_api_mixin import QgisMeshAPIMixin
 from .pyncmesh import PyNCMesh
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import NCMesh as NCMeshBase
-else:
-    from tuflow.pt.pytuflow import NCMesh as NCMeshBase
+from tuflow.pt.pytuflow import NCMesh as NCMeshBase
 
 
 import logging
@@ -23,14 +19,27 @@ class NCMesh(NCMeshBase, MeshMixin, QgisMeshAPIMixin):
 
     DRIVER_NAME = 'NetCDF Mesh'
     LAYER_TYPE = 'Surface'
+    SUPPORTS_FLUX = True
+
+    @property
+    def SUPPORTS_PROGRESS(self) -> bool:
+        """pytuflow progress callbacks are only supported by the python driver."""
+        return getattr(getattr(self, '_driver', None), 'DRIVER_SOURCE', '') == 'python'
 
     def __init__(self, fpath: str, layers: QgsMeshLayer = ()):
         super(NCMesh, self).__init__(fpath)
         layer = layers[0] if layers else None
-        self._driver = PyNCMesh(self.fpath, geom_driver='qgis', engine='qgis', mesh=layer)
+
+        # if loading from a project, the layer is already available and loaded
+        # in situations where the layer is provided, then we don't want to override
+        # certain properties, like the reference time
+        layer_provided = layer is not None
+
+        self._driver = PyNCMesh(self.fpath, geom_driver='qgis', mesh=layer)
         self._driver._get_extractor().open_reader()
         self._soft_load_driver = self._driver
         self._init_viewer_output_mixin(self.name)
+        self._layer_provided = layer_provided
         self.copied_files = self._driver.copied_files
         self._load()  # load layer beyond just the light-weight initial load the pytuflow.XMDF class does
 
@@ -65,7 +74,6 @@ class NCMesh(NCMeshBase, MeshMixin, QgisMeshAPIMixin):
         self._driver.reload_layer(layer, copied_files_mapping)
 
     def set_data_source(self, new_fpath: Path):
-        from ..tvinstance import get_viewer_instance
 
         self._layer.setDataSource(str(new_fpath), self._layer.name(), 'mdal')
         self._layer.reload()
@@ -89,11 +97,11 @@ class NCMesh(NCMeshBase, MeshMixin, QgisMeshAPIMixin):
             Path(old_src).unlink()
             shutil.rmtree(Path(old_src).parent, ignore_errors=True)
             logger.info('Deleted previously copied file: {}'.format(old_src))
-        except Exception:
+        except OSError:
             logger.info('Original copied file is locked, cannot remove: {}'.format(old_src))
 
         self.init_temporal_properties()
         self._init_styling(self._map_layers, self._lyr2resultstyle)
-        get_viewer_instance().configure_temporal_controller()
+        self.services.configure_temporal_controller()
 
         logger.info('Successfully sync\'d and reloaded NetCDF mesh results.', extra={'messagebar': True})

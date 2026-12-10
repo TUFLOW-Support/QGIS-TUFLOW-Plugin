@@ -6,22 +6,18 @@ import numpy as np
 try:
     import pandas as pd
 except ImportError:
-    from ...pt.pytuflow._outputs.pymesh.stubs import pandas as pd
-from qgis.PyQt.QtCore import QSettings
-from qgis.core import QgsVectorLayer, Qgis, QgsUnitTypes
+    from tuflow.pt.pytuflow._outputs.pymesh.stubs import pandas as pd
+from qgis.core import QgsVectorLayer, Qgis, QgsUnitTypes, QgsFeature
 
-from .tvoutput import TuflowViewerOutput
+from .tvoutput import TuflowViewerOutput, FeatureLocation
+from ..enums import Domain
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow._pytuflow_types import TuflowPath
-    from ...gui.styling import apply_tf_style, apply_tf_style_gpkg_ts
-else:  # when running tests outside of QGIS environment
-    from tuflow.gui.styling import apply_tf_style, apply_tf_style_gpkg_ts
-    from tuflow.pt.pytuflow._pytuflow_types import TuflowPath
+from tuflow.gui.styling import apply_tf_style, apply_tf_style_gpkg_ts
+from tuflow.pt.pytuflow._pytuflow_types import TuflowPath
 
 
 if typing.TYPE_CHECKING:
-    from ..widgets.tv_plot_widget.plotsourceitem import PlotSourceItem
+    from ..plotting.plotsourceitem import PlotSourceItem
 
 
 import logging
@@ -29,6 +25,22 @@ logger = logging.getLogger('tuflow_viewer')
 
 
 class TimeSeriesMixin(TuflowViewerOutput):
+
+    def selection_location(self, feature: QgsFeature, layer_name: str) -> FeatureLocation:
+        type_ = feature['Type'] if isinstance(feature['Type'], str) else ''
+        chan_type = ''
+        if type_.startswith('Chan') or type_.startswith('CONDUIT'):
+            domain = Domain.CHANNEL
+            chan_type = type_.split('[', 1)[1].strip(' ]') if '[' in type_ else type_
+        elif type_.startswith('Node'):
+            domain = Domain.NODE
+        elif type_.startswith('PO') or type_.startswith('2D'):
+            domain = Domain.TWO_D
+        elif type_.startswith('Subcatchment'):
+            domain = Domain.Polygon
+        else:
+            domain = Domain.RL
+        return feature['ID'], domain, chan_type
 
     def time_series_plot(self,
                          df: pd.DataFrame,

@@ -6793,8 +6793,8 @@ class Downloader(QObject):
     updated = pyqtSignal(int)
     finished = pyqtSignal(str)
 
-    def __init__(self, packageUrl, destinationFileName):
-        QObject.__init__(self, None)
+    def __init__(self, packageUrl, destinationFileName, parent=None):
+        QObject.__init__(self, parent=parent)
         self.packageUrl = packageUrl
         self.destinationFileName = destinationFileName
         self.f = None
@@ -6882,18 +6882,27 @@ class Downloader(QObject):
 
 class DownloadProgressBar(QObject):
 
-    def __init__(self, label):
-        QObject.__init__(self, None)
+    def __init__(self, label, parent=None, parent_widget=None):
+        QObject.__init__(self, parent)
+        if parent_widget is None:
+            from qgis.utils import iface
+            parent_widget = iface.mainWindow() if iface else None
+        if parent_widget is not None:
+            parent_widget = parent_widget.window()
         self.layout = QVBoxLayout()
         self.label = QLabel(label)
         self.layout.addWidget(self.label)
         self.progressBar = QProgressBar()
         self.progressBar.setRange(0, 0)
         self.layout.addWidget(self.progressBar)
-        self.widget = QWidget()
+        # parented top-level window so it stays above its owner (a parentless window can fall behind)
+        self.widget = QDialog(parent_widget)
+        self.widget.setWindowFlags(self.widget.windowFlags() | Qt.WindowType.Dialog
+                                   | Qt.WindowType.WindowStaysOnTopHint)
         self.widget.setAttribute(QT_WA_DELETE_ON_CLOSE)
         self.widget.setMinimumWidth(525)
         self.widget.setLayout(self.layout)
+        self.widget.setWindowTitle(label)
         self.widget.show()
         self.is_finished = False
         self.error = 0
@@ -6947,7 +6956,7 @@ class DownloadBinPackage(QObject):
 
     def start(self):
         if self.add_progress_bar:
-            self.progress_bar = DownloadProgressBar(self.label)
+            self.progress_bar = DownloadProgressBar(self.label, parent=self, parent_widget=self.parent_widget)
             self.downloader = Downloader(self.packageUrl, self.destinationFileName)
             self.thread = QThread()
             self.downloader.moveToThread(self.thread)

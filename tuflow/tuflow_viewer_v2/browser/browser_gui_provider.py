@@ -5,7 +5,7 @@ from qgis.utils import iface
 
 from ..fmts.xmdf import XMDF
 from ..tvinstance import get_viewer_instance
-from ...pt.pytuflow.results import ResultTypeError
+from tuflow.pt.pytuflow.results import ResultTypeError
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
@@ -39,7 +39,7 @@ class BrowserEventFilter(QtCore.QObject):
                     p = Path(data.get(3))
                     try:
                         xmdf = XMDF(p)
-                        QtCore.QTimer.singleShot(100, lambda: get_viewer_instance().load_output(xmdf))
+                        QtCore.QTimer.singleShot(100, lambda: get_viewer_instance().loader.load_output(xmdf))
                     except FileNotFoundError:
                         logger.error(f'File not found: {self.path()}')  # should not get here since the file was drag/dropped
                     except EOFError:
@@ -47,9 +47,9 @@ class BrowserEventFilter(QtCore.QObject):
                     except ResultTypeError:
                         logger.error(f'Failed to load file using XMDF driver: {self.path()}')
                     except Exception as e:
-                        logger.error(f'Unexpected error: {e}')
+                        logger.error(f'Unexpected error: {e}', exc_info=True)
                     return True
-            except Exception:
-                pass  # nosec B110
+            except Exception:  # an event filter must never raise into Qt
+                logger.debug('Error handling double-click in browser', exc_info=True)
         return super().eventFilter(obj, event)
 

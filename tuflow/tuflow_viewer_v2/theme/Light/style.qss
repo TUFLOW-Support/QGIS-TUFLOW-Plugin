@@ -81,7 +81,7 @@ QAbstractSpinBox::up-button {
     margin-right:2px;
     margin-bottom:-1px;
     width: 0.8em;
-    background-color: QLinearGradient( x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #565656, stop: 0.1 #525252, stop: 0.5 #4e4e4e, stop: 1 #4e4e4e);
+    background-color: QLinearGradient( x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #f0f0f0, stop: 1 #dcdcdc);
     border: 0;
 }
 
@@ -92,18 +92,20 @@ QAbstractSpinBox::down-button {
     margin-right:2px;
     margin-top:-1px;
     width: 0.8em;
-    background-color: QLinearGradient( x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #4e4e4e, stop: 0.9 #4a4a4a, stop: 1 #464646);
+    background-color: QLinearGradient( x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 #dcdcdc, stop: 1 #cccccc);
     border: 0;
 }
 
 QAbstractSpinBox::up-arrow
 {
+    image: url(@icons_path/arrow-up.svg);
     width: 0.8em;
     height: 1.2em;
 }
 
 QAbstractSpinBox::down-arrow
 {
+    image: url(@icons_path/arrow-down.svg);
     width: 0.8em;
     height: 1.2em;
 }
@@ -310,7 +312,8 @@ QToolButton::hover, QToolButton::menu-button::hover
 }
 QToolButton:checked
 {
-    border: 1px solid @focus;
+    border: 2px solid @focus;
+    background-color: @darkalternativegradient;
 }
 QToolButton:checked:disabled
 {
@@ -347,8 +350,29 @@ QToolBox::tab {
 
 QToolBar QToolButton, QToolButton::menu-button
 {
+    border-width: 2px;
     border-color: rgba(0,0,0,0);
     background-color: none;
+}
+
+/* toolbar buttons are autoRaise, so these need the extra specificity to beat QToolButton[autoRaise=true] */
+QToolBar QToolButton[autoRaise=true]
+{
+    border: 2px solid rgba(0,0,0,0);
+}
+QToolBar QToolButton:checked, QToolBar QToolButton[autoRaise=true]:checked
+{
+    border: 2px solid @focus;
+    background-color: @darkalternativegradient;
+}
+/* the generic :focus rules set a 1px border, which would resize a focused (just clicked) toolbar button */
+QToolBar QToolButton[autoRaise=true]:focus:!pressed
+{
+    border: 2px solid @focusdark;
+}
+QToolBar QToolButton[autoRaise=true]:checked:focus:!pressed
+{
+    border: 2px solid @focus;
 }
 
 QPushButton:hover {
@@ -716,7 +740,7 @@ QGroupBox::title:disabled {
 }
 
 QGroupBox::indicator {
-    border:1px solid @itembackground;
+    border:1px solid #808080;
     background-color: @toggleoff;
     width: 0.8em;
     height: 0.8em;
@@ -733,6 +757,7 @@ QGroupBox::indicator:unchecked:disabled {
 
 QGroupBox::indicator:checked {
     background-color: @toggleon;
+    image: url(@icons_path/check.svg);
 }
 
 QGroupBox::indicator:checked:disabled {
@@ -783,7 +808,7 @@ QRadioButton:disabled {
 /* ==================================================================================== */
 
 QCheckBox::indicator {
-    border: 1px solid @itembackground;
+    border: 1px solid #808080;
     background-color: @toggleoff;
     width:0.8em;
     height:0.8em;
@@ -806,6 +831,7 @@ QCheckBox::indicator:unchecked:disabled {
 
 QCheckBox::indicator:checked {
     background-color: @toggleon;
+    image: url(@icons_path/check.svg);
 }
 
 QCheckBox::indicator:checked:disabled {
@@ -968,13 +994,16 @@ QAbstractItemView::selected, QListView::selected {
 }
 
 QAbstractItemView::indicator:checked, QListView::indicator:checked {
+    border: 1px solid #808080;
     background-color: @toggleon;
+    image: url(@icons_path/check.svg);
 }
 QAbstractItemView::indicator:checked:disabled, QListView::indicator:checked:disabled {
     border: 1px solid @itemdarkbackground;
     background-color: rgba(0, 0, 0, 0);
 }
 QAbstractItemView::indicator:unchecked, QListView::indicator:unchecked {
+    border: 1px solid #808080;
     background-color: @toggleoff;
     image: none;
 }

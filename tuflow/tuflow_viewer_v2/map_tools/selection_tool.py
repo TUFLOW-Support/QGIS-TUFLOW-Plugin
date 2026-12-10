@@ -5,7 +5,7 @@ from qgis.PyQt.QtCore import QTimer
 from .draw_tool import DrawTool
 from ..tvinstance import get_viewer_instance
 
-from ...compatibility_routines import QT_KEY_ESCAPE, QT_KEY_F1, QT_KEY_MODIFIER_SHIFT, QT_EVENT_KEY_PRESS
+from tuflow.compatibility_routines import QT_KEY_ESCAPE, QT_KEY_F1, QT_KEY_MODIFIER_SHIFT, QT_EVENT_KEY_PRESS
 
 if typing.TYPE_CHECKING:
     from ..widgets.tv_plot_widget.base_plot_widget import TVPlotWidget
@@ -51,9 +51,13 @@ class SelectionMapTool(DrawTool):
         self.canvas.installEventFilter(self)
 
     def finish(self):
-        self.stack -= 1
+        self.stack = max(self.stack - 1, 0)
         if self.stack:
             return
+        self._stop()
+
+    def _stop(self):
+        self.stack = 0
         self.active = False
         if get_viewer_instance().help_text.owner == 'selection_map_tool':
             get_viewer_instance().help_text.hide()
@@ -62,7 +66,7 @@ class SelectionMapTool(DrawTool):
     def eventFilter(self, obj, event):
         if event.type() == QT_EVENT_KEY_PRESS:
             if event.key() == QT_KEY_ESCAPE:
-                self.finish()
+                self._stop()  # every plot holding a reference is notified via ``finished``
                 self.finished.emit()
                 return True
             elif event.key() == QT_KEY_F1 and event.modifiers() & QT_KEY_MODIFIER_SHIFT:

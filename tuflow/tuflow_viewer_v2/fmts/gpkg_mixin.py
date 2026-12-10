@@ -1,12 +1,8 @@
 import typing
 
-from qgis.PyQt.QtCore import QSettings
 from qgis.core import QgsVectorLayer
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import TPC as TPCBase, Output
-else:  # when running tests outside of QGIS environment
-    from tuflow.pt.pytuflow import TPC as TPCBase, Output
+from tuflow.pt.pytuflow import TPC as TPCBase, Output
 
 
 import logging

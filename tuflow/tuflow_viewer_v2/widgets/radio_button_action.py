@@ -1,16 +1,13 @@
 from qgis.PyQt.QtWidgets import QWidgetAction, QRadioButton, QWidget, QHBoxLayout, QSpacerItem, QLabel
 from qgis.PyQt.QtGui import QPalette, QIcon, QMouseEvent
-from qgis.PyQt.QtCore import QEvent, pyqtSignal, QTimer, QSettings
+from qgis.PyQt.QtCore import QEvent, pyqtSignal, QTimer
 from qgis.core import QgsApplication
 
 from .clickable_label import ClickableLabel
 from .menu_action_widget import MenuActionWidget
 from ..tvinstance import get_viewer_instance
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...compatibility_routines import is_qt6, QT_SIZE_POLICY_MAXIMUM, QT_SIZE_POLICY_EXPANDING
-else:
-    from tuflow.compatibility_routines import is_qt6, QT_SIZE_POLICY_MAXIMUM, QT_SIZE_POLICY_EXPANDING
+from tuflow.compatibility_routines import is_qt6, QT_SIZE_POLICY_MAXIMUM, QT_SIZE_POLICY_EXPANDING
 
 
 class RadioButtonWidget(MenuActionWidget):

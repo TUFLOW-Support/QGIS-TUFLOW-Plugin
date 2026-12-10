@@ -1,13 +1,10 @@
 import numpy as np
 from qgis.PyQt.QtWidgets import QSlider, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QWidgetAction, QDoubleSpinBox
-from qgis.PyQt.QtCore import QSettings, pyqtSignal
+from qgis.PyQt.QtCore import pyqtSignal
 
 from .menu_action_widget import MenuActionWidget
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...compatibility_routines import QT_HORIZONTAL, QT_ABSTRACT_SPIN_BOX_NO_BUTTONS
-else:
-    from tuflow.compatibility_routines import QT_HORIZONTAL, QT_ABSTRACT_SPIN_BOX_NO_BUTTONS
+from tuflow.compatibility_routines import QT_HORIZONTAL, QT_ABSTRACT_SPIN_BOX_NO_BUTTONS
 
 
 class SliderWidget(QWidget):

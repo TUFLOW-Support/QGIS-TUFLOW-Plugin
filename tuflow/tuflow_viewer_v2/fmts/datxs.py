@@ -6,30 +6,29 @@ import numpy as np
 try:
     import pandas as pd
 except ImportError:
-    from ...pt.pytuflow._outputs.pymesh.stubs import pandas as pd
-from qgis.PyQt.QtCore import QSettings
+    from tuflow.pt.pytuflow._outputs.pymesh.stubs import pandas as pd
 from qgis.core import QgsVectorLayer, QgsProject, QgsFeature, QgsGeometry, QgsPointXY
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import DATCrossSections as DATCrossSectionsBase
-    from ...gui.styling import apply_tf_style
-else:
-    from tuflow.pt.pytuflow import DATCrossSections as DATCrossSectionsBase
-    from tuflow.gui.styling import apply_tf_style
+from tuflow.pt.pytuflow import DATCrossSections as DATCrossSectionsBase
+from tuflow.gui.styling import apply_tf_style
 
-from .tvoutput import TuflowViewerOutput
+from .tvoutput import TuflowViewerOutput, FeatureLocation
+from .xs_location import cross_section_location
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
 
 if typing.TYPE_CHECKING:
-    from ...pt.pytuflow import GXY
-    from ..widgets.tv_plot_widget.plotsourceitem import PlotSourceItem
+    from tuflow.pt.pytuflow import GXY
+    from ..plotting.plotsourceitem import PlotSourceItem
 
 
 class DATCrossSections(DATCrossSectionsBase, TuflowViewerOutput):
     DRIVER_NAME = 'Flood Modeller DAT'
     LAYER_TYPE = 'CrossSection'
+
+    def selection_location(self, feature: QgsFeature, layer_name: str) -> FeatureLocation:
+        return cross_section_location(feature)
 
     def __init__(self, fpath: Path | str, driver: typing.Any = None, gxy: 'GXY' = None):
         super(DATCrossSections, self).__init__(fpath, driver)

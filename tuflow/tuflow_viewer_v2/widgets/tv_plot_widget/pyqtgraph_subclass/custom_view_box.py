@@ -1,12 +1,8 @@
-from qgis.PyQt.QtCore import pyqtSignal, QPoint, QRect, QSettings
+from qgis.PyQt.QtCore import pyqtSignal, QPoint, QRect
 from qgis.PyQt.QtWidgets import QToolTip, QGraphicsSceneHoverEvent
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from .....pyqtgraph import ViewBox
-    from .....compatibility_routines import QT_KEY_NO_MODIFIER, QT_KEY_MODIFIER_CONTROL
-else:
-    from tuflow.pyqtgraph import ViewBox
-    from tuflow.compatibility_routines import QT_KEY_NO_MODIFIER, QT_KEY_MODIFIER_CONTROL
+from tuflow.pyqtgraph import ViewBox
+from tuflow.compatibility_routines import QT_KEY_NO_MODIFIER, QT_KEY_MODIFIER_CONTROL
 
 
 class CustomViewBox(ViewBox):

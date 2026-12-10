@@ -1,11 +1,9 @@
 from qgis.PyQt.QtWidgets import QToolButton, QMenu
 from qgis.PyQt.QtGui import QIcon
-from qgis.PyQt.QtCore import QTimer, pyqtSignal, QSettings
+from qgis.PyQt.QtCore import QTimer, pyqtSignal
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...compatibility_routines import is_qt6
-else:
-    from tuflow.compatibility_routines import is_qt6
+from tuflow.compatibility_routines import is_qt6
+from .checked_badge import CheckedBadge
 
 if is_qt6:
     from qgis.PyQt.QtGui import QAction
@@ -42,6 +40,7 @@ class MenuButton(QToolButton):
         self.setText(text)
         self.setToolTip(text)
         self.setCheckable(True)
+        # CheckedBadge(self)
         self.timer = QTimer()
         self.timer.setSingleShot(True)
         self.block_menu = False

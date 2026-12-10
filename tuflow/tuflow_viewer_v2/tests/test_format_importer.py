@@ -1,7 +1,7 @@
 from pathlib import Path
 from unittest import TestCase
-from ..fmt_importer import get_available_classes
-from .stubs.qgis_stubs import QGIS
+from tuflow.tuflow_viewer_v2.fmt_importer import get_available_classes
+from tuflow.tuflow_viewer_v2.tests.stubs.qgis_stubs import QGIS
 
 
 class TestFormatImporter(TestCase):
@@ -16,5 +16,5 @@ class TestFormatImporter(TestCase):
                 output_handlers[handler.__name__] = handler
         expected_output_handlers = ['XMDF', 'TPC', 'GPKG1D', 'GPKG2D', 'GPKGRL', 'NCMesh', 'NCGrid',
                                     'TuflowCrossSections', 'BCTablesCheck', 'HydTablesCheck', 'DAT',
-                                    'FMTS', 'DATCrossSections', 'CATCHJson', 'FVBCTide']
+                                    'FMTS', 'DATCrossSections', 'CATCHJson', 'FVBCTide', 'PTM', 'LP2D']
         self.assertEqual(sorted(expected_output_handlers), sorted(output_handlers.keys()))

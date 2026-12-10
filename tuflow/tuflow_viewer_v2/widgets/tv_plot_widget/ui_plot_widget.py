@@ -10,10 +10,7 @@
 
 from qgis.PyQt import QtCore, QtGui, QtWidgets
 
-if not QtCore.QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ....compatibility_routines import QT_SIZE_POLICY_EXPANDING, QT_SIZE_POLICY_MINIMUM
-else:
-    from tuflow.compatibility_routines import QT_SIZE_POLICY_EXPANDING, QT_SIZE_POLICY_MINIMUM
+from tuflow.compatibility_routines import QT_SIZE_POLICY_EXPANDING, QT_SIZE_POLICY_MINIMUM
 
 
 class Ui_TVPlotWidget(object):

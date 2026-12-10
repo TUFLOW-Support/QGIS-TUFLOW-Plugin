@@ -7,23 +7,17 @@ import numpy as np
 try:
     import pandas as pd
 except ImportError:
-    from ...pt.pytuflow._outputs.pymesh.stubs import pandas as pd
-from qgis.PyQt.QtCore import QSettings
+    from tuflow.pt.pytuflow._outputs.pymesh.stubs import pandas as pd
 from qgis.core import QgsVectorLayer, QgsProject, QgsFeature, QgsGeometry, QgsPointXY
 from qgis.utils import iface
 
 from .time_series_mixin import TimeSeriesMixin
-from ..tvinstance import get_viewer_instance
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import FMTS as FMTSBase, FMDAT, GXY
-    from ...gui.styling import apply_tf_style
-else:
-    from tuflow.pt.pytuflow import FMTS as FMTSBase, FMDAT, GXY
-    from tuflow.gui.styling import apply_tf_style
+from tuflow.pt.pytuflow import FMTS as FMTSBase, FMDAT, GXY
+from tuflow.gui.styling import apply_tf_style
 
 if typing.TYPE_CHECKING:
-    from ..widgets.tv_plot_widget.plotsourceitem import PlotSourceItem
+    from ..plotting.plotsourceitem import PlotSourceItem
 
 
 import logging
@@ -33,6 +27,7 @@ logger = logging.getLogger('tuflow_viewer')
 class FMTS(FMTSBase, TimeSeriesMixin):
     DRIVER_NAME = 'Flood Modeller'
     LAYER_TYPE = 'Plot'
+    SUPPORTS_NODE_LONG_SECTION = True
 
     def __init__(self, fpath: Path | str, dat: Path | str, gxy: Path | str, bypass_dialog: bool = False):
         from ..widgets.dlg_fm_res import FMImportDialog
@@ -75,14 +70,14 @@ class FMTS(FMTSBase, TimeSeriesMixin):
         return Path(fpath).suffix.lower() == '.gxy'
 
     def tooltip(self, src_item: 'PlotSourceItem', location_id: str, position: tuple[float, float], *args, **kwargs) -> str:
-        from ..widgets.tv_plot_widget.mixins.plot_helper_mixin import PlotHelperMixin
+        from ..widgets.tv_plot_widget.plot_data.base import plot_tooltip
         try:
             int(location_id)
             us_node = self._channel_info.loc[location_id, 'us_node']
             us_node_name = self._node_info.loc[us_node, 'name']
-            return PlotHelperMixin.tooltip(src_item, us_node_name, position, *args, **kwargs)
+            return plot_tooltip(src_item, us_node_name, position, *args, **kwargs)
         except ValueError:
-            return PlotHelperMixin.tooltip(src_item, location_id, position, *args, **kwargs)
+            return plot_tooltip(src_item, location_id, position, *args, **kwargs)
 
     def times(self, *args, **kwargs) -> list[float] | list[datetime]:
         if self._no_results:
@@ -97,7 +92,7 @@ class FMTS(FMTSBase, TimeSeriesMixin):
     def section(self, *args, **kwargs) -> pd.DataFrame:
         if self._no_results:
             return pd.DataFrame()
-        kwargs['branch_limit'] = get_viewer_instance().settings.long_plot_branch_limit
+        kwargs['branch_limit'] = self.services.settings.long_plot_branch_limit
         return super().section(*args, **kwargs)
 
     def section_plot(self,

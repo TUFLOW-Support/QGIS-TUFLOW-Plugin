@@ -3,23 +3,29 @@ from datetime import datetime, timezone
 
 from qgis.core import (QgsMapLayer, QgsMeshDatasetIndex, Qgis, QgsMeshLayer, QgsCoordinateReferenceSystem,
                        QgsMeshDataProviderTemporalCapabilities, QgsRectangle)
-from qgis.PyQt.QtCore import QSettings, QDateTime, QDate, QTime, QTimeZone
+from qgis.PyQt.QtCore import QDateTime, QDate, QTime, QTimeZone
 from qgis.PyQt.QtXml import QDomDocument
 
 from .map_output_mixin import MapOutputMixin
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import Output
-    from ...tuflow_plugin_cache import get_cached_content
-else:
-    from tuflow.pt.pytuflow import Output
-    from tuflow.tuflow_plugin_cache import get_cached_content
+from tuflow.pt.pytuflow import Output
+from tuflow.tuflow_plugin_cache import get_cached_content
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
 
 
 class MeshMixin(MapOutputMixin):
+
+    def _init_viewer_output_mixin(self, output_name: str):
+        self._reference_time = datetime(1990, 1, 1, tzinfo=timezone.utc)
+        super()._init_viewer_output_mixin(output_name)
+
+        # if loading from a project, the layer is already available and loaded
+        # in situations where the layer is provided, then we don't want to override
+        # certain properties, like the reference time
+        # this must be set by the class inheriting MeshMixin
+        self._layer_provided = False
 
     def _teardown_viewer_output_mixin(self):
         super()._teardown_viewer_output_mixin()
@@ -172,7 +178,7 @@ class MeshMixin(MapOutputMixin):
             with open(prj) as f:
                 wkt = f.read()
             self._layer.setCrs(QgsCoordinateReferenceSystem(wkt))
-        except Exception as e:
+        except OSError as e:
             logger.warning(f'Failed to set CRS from .prj file: {prj} - {e}')
 
     def set_reference_time(self, reference_time: datetime):
@@ -204,49 +210,18 @@ class MeshMixin(MapOutputMixin):
             if not rt.isValid():
                 continue
             reference_time = rt.toPyDateTime().replace(tzinfo=timezone.utc)
-            if reference_time != self.reference_time:
+            if reference_time != self.reference_time and self._layer_provided:
                 self.reference_time = reference_time
                 logger.debug(f'Changed {self.name} reference time to {self.reference_time}')
             return
 
     def _metadata_changed(self):
-        from tuflow import get_viewer_instance
-
-        # record current reference time
+        self._layer_provided = True  # at this stage the layer can be considered 'provided'
         old_reference_time = self.reference_time
-
         self._update_reference_time()
+        if self.reference_time == old_reference_time:
+            return
         MapOutputMixin.init_temporal_properties(self)
 
-        tv = get_viewer_instance()
-        if not tv:
-            return
-        tv.recalculate_temporal_properties()
-        tv.init_temporal_controller(tv.start_time, tv.end_time, tv.timestep)
-        self._update_plot_reference_time(old_reference_time)
-
-    def _update_plot_reference_time(self, old_reference_time: datetime):
-        from tuflow import get_viewer_instance
-        tv = get_viewer_instance()
-        if not tv:
-            return
-        new_reference_time = self.reference_time
-        for plotid, plot in tv._plot_windows.items():
-            for viewid in range(1, 3):
-                view = getattr(plot, f'tabWidget_view{viewid}', None)
-                if not view:
-                    continue
-                for tabid in range(view.count()):
-                    widget = view.widget(tabid)
-                    if widget.PLOT_TYPE != 'Timeseries':
-                        continue
-                    if not widget.as_datetime.isChecked():
-                        continue
-                    try:
-                        self.reference_time = old_reference_time
-                        widget._datetime_toggled(False)
-                        self.reference_time = new_reference_time
-                        widget._datetime_toggled(True)
-                    except Exception as e:
-                        logger.debug(f'MeshMixin._update_plot_reference_time - Error updating plot_window({plotid}, {viewid}, {tabid}) with new reference time')
-                        self.reference_time = new_reference_time
+        self.services.temporal.configure(self.services.registry.outputs_by_id)
+        self.services.reference_time_changed(self, old_reference_time)

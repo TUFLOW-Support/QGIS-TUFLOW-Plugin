@@ -36,10 +36,7 @@ def main():
             if line.startswith('from PyQt5'):
                 f.write('from qgis.PyQt import QtCore, QtGui, QtWidgets\n')
                 f.write('\n')
-                f.write('if not QtCore.QSettings().value(\'TUFLOW/TestCase\', False, type=bool):\n')
-                f.write(f'   from ....compatibility_routines import ({IMPORTS})\n')
-                f.write('else:\n')
-                f.write(f'   from tuflow.compatibility_routines import ({IMPORTS})\n')
+                f.write(f'from tuflow.compatibility_routines import ({IMPORTS})\n')
                 continue
 
             while any(k in line for k in COMP_MAP.keys()):

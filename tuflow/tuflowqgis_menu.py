@@ -56,6 +56,14 @@ if sys.platform == 'win32':
 else:
     DETACHED_PROCESS = None
 
+swan_missing_dependencies = []
+try:
+    from .swangis.swangis.dependency_check import swangis_dependency_check
+    swan_dependencies = swangis_dependency_check()
+    swan_missing_dependencies = [lib for lib, version in swan_dependencies.items() if version is None]
+except Exception:
+    pass  # nosec B110
+
 try:
     from .swangis.swangis.ui import *
 
@@ -66,7 +74,7 @@ except Exception as e:
     swangisSupported = False
     QMessageBox.warning(None, 'TUFLOW Plugin', 'Error loading swangis tools: {0}'.format(e))
 
-from tuflow.tuflow_viewer_v2.tuflow_viewer import TuflowViewer
+from tuflow.tuflow_viewer_v2.tvinstance import create_viewer
 from tuflow.tuflow_viewer_v2.widgets.settings.tv_options_dialog import TVOptionsDialog
 from tuflow.tuflow_viewer_v2.widgets.plugin_menu import TuflowViewerPluginMenu
 
@@ -348,6 +356,12 @@ class tuflowqgis_menu:
         self.tuflow_viewer_options_action.triggered.connect(self.open_tuflow_viewer_options)
         self.use_new_tuflow_viewer_menu.addAction(self.tuflow_viewer_options_action)
 
+        # export animation (map canvas and plots)
+        self.tuflow_viewer_export_animation_action = QAction(QIcon(os.path.join(dir, 'icons', 'icon_video.png')), 'Export animation...',
+                                                            self.use_new_tuflow_viewer_menu)
+        self.tuflow_viewer_export_animation_action.triggered.connect(self.open_tuflow_viewer_export_animation)
+        self.use_new_tuflow_viewer_menu.addAction(self.tuflow_viewer_export_animation_action)
+
         # Editing Submenu
         self.editing_menu = QMenu(QCoreApplication.translate("TUFLOW", "&Editing"))
         self.tuflowMenu.addMenu(self.editing_menu)
@@ -474,6 +488,7 @@ class tuflowqgis_menu:
         self.tuflowMenu.addAction(self.integrity_tool_action)
 
         # TuPlot
+        self.tuflow_viewer = None
         if self.use_new_tuflow_viewer_action.isChecked():
             self.load_tuflow_viewer_v2()
         else:
@@ -694,22 +709,16 @@ class tuflowqgis_menu:
         self.builderUI = None
         self.processingUI = None
         self.swanMenu = QMenu()
-        self.builderAction = QAction("Model Builder", self.iface.mainWindow())
+        self.builderAction = QAction(self.icon("swan-model-builder"), "Model Builder", self.iface.mainWindow())
         self.builderAction.triggered.connect(self.runBuilderUI)
-        self.processingAction = QAction("Post Processing", self.iface.mainWindow())
+        self.processingAction = QAction(self.icon("swan-post-processing"), "Post Processing", self.iface.mainWindow())
         self.processingAction.triggered.connect(self.runProcessingUI)
         self.swanMenu.addAction(self.builderAction)
         self.swanMenu.addAction(self.processingAction)
-        self.swanAction = QAction("SWAN GIS Tools (beta)", self.iface.mainWindow())
+        self.swanAction = QAction(self.icon("swan-swan"), "SWAN GIS Tools (beta)", self.iface.mainWindow())
         self.swanAction.setMenu(self.swanMenu)
         self.tuflowMenu.addAction(self.swanAction)
         QgsProject.instance().cleared.connect(self.clearBuilderUI)
-
-        self.tuflow_viewer = None
-        if QSettings().value('TUFLOW/UseNewTuflowViewer', False, type=bool):
-            self.load_tuflow_viewer_v2()
-        else:
-            self.load_tuflow_viewer_v1()
 
     def unload(self):
         self.menu_provider.unregister_menu()
@@ -812,8 +821,13 @@ class tuflowqgis_menu:
         if not self.tuflow_viewer:
             Logging.warning('TUFLOW Viewer V2 needs to be checked on to open the options dialog.')
             return
-        dlg = TVOptionsDialog(self.iface.mainWindow())
-        dlg.show()
+        self.tuflow_viewer.show_options_dialog()
+
+    def open_tuflow_viewer_export_animation(self):
+        if not self.tuflow_viewer:
+            Logging.warning('TUFLOW Viewer V2 needs to be checked on to export an animation.')
+            return
+        self.tuflow_viewer.show_map_animation()
 
     def toggle_use_new_tuflow_viewer(self, checked: bool):
         if self.use_new_tuflow_viewer_action.isChecked():
@@ -846,7 +860,7 @@ class tuflowqgis_menu:
             self.use_new_tuflow_viewer_action.setChecked(False)
             self.toggle_use_new_tuflow_viewer(False)
             return
-        self.tuflow_viewer = TuflowViewer(self.iface, self.integrity_tool_action)
+        self.tuflow_viewer = create_viewer(self.iface, self.integrity_tool_action)
 
     def unload_tuflow_viewer_v2(self):
         if self.tuflow_viewer is not None:
@@ -1326,7 +1340,7 @@ class tuflowqgis_menu:
     def reload_data(self):
         for layer in toc_selected_layers(self.iface):
             if layer.customProperty('tuflow_viewer') is not None and self.tuflow_viewer is not None:
-                self.tuflow_viewer.reload_layer(layer)
+                self.tuflow_viewer.loader.reload_layer(layer)
             else:
                 reload_data(layer)
 
@@ -1401,9 +1415,15 @@ class tuflowqgis_menu:
             else:
                 self.builderUI.dockWidget.setVisible(True)
         else:
-            QMessageBox.information(self.iface.mainWindow(), 'TUFLOW Plugin',
-                                    'Unable to load SWAN GIS Tools. Please ensure you have '
-                                    'the netCDF4 Python library installed.')
+            if swan_missing_dependencies:
+                msg = '</li><li>'.join(swan_missing_dependencies)
+                QMessageBox.information(self.iface.mainWindow(), 'TUFLOW Plugin',
+                                        f'Unable to load SWAN GIS Tools, missing the following Python dependencies:<ul><li>{msg}</li></ul>For more information on installation and '
+                                        'requirements visit:<br> '
+                                        '<a href="https://docs.tuflow.com/qgis-tuflow-plugin/2027.0/swan-gis/installation/">' \
+                                        '<span style="text-decoration: underline; color:#0000ff;">docs.tuflow.com/qgis-tuflow-plugin/2027.0/swan-gis/installation</span></a>')
+                return
+            QMessageBox.information(self.iface.mainWindow(), 'TUFLOW Plugin', 'Unable to load SWAN GIS Tools.')
 
     # swangis
     def runProcessingUI(self):
@@ -1414,9 +1434,15 @@ class tuflowqgis_menu:
             else:
                 self.processingUI.dockWidget.setVisible(True)
         else:
-            QMessageBox.information(self.iface.mainWindow(), 'TUFLOW Plugin',
-                                    'Unable to load SWAN GIS Tools. Please ensure you have '
-                                    'the netCDF4 Python library installed.')
+            if swan_missing_dependencies:
+                msg = '</li><li>'.join(swan_missing_dependencies)
+                QMessageBox.information(self.iface.mainWindow(), 'TUFLOW Plugin',
+                                        f'Unable to load SWAN GIS Tools, missing the following Python dependencies:<ul><li>{msg}</li></ul>For more information on installation and '
+                                        'requirements visit:<br> '
+                                        '<a href="https://docs.tuflow.com/qgis-tuflow-plugin/2027.0/swan-gis/installation/">' \
+                                        '<span style="text-decoration: underline; color:#0000ff;">docs.tuflow.com/qgis-tuflow-plugin/2027.0/swan-gis/installation</span></a>')
+                return
+            QMessageBox.information(self.iface.mainWindow(), 'TUFLOW Plugin', 'Unable to load SWAN GIS Tools.')
 
     # swangis
     def clearBuilderUI(self):

@@ -1,19 +1,14 @@
 import json
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QSettings
 from qgis.core import QgsMeshLayer, QgsProject
 
 from .map_output_mixin import MapOutputMixin
 from .catchqgishooks import CATCHQgisHooks
 from . import catchproviders
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import CATCHJson as CATCHJsonBase
-    from ...pt.pytuflow import misc
-else:  # when running tests outside of QGIS environment
-    from tuflow.pt.pytuflow import CATCHJson as CATCHJsonBase
-    from tuflow.pt.pytuflow import misc
+from tuflow.pt.pytuflow import CATCHJson as CATCHJsonBase
+from tuflow.pt.pytuflow import misc
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
@@ -54,7 +49,7 @@ class CATCHJson(CATCHJsonBase, MapOutputMixin, CATCHQgisHooks):
                 try:
                     self._map_layers.remove(lyr)
                     QgsProject.instance().removeMapLayer(lyr.id())
-                except Exception:
+                except RuntimeError:
                     logger.debug('ERROR: CATCHJson.pre_close() - could not remove layer {0}'.format(lyr.name()))
 
     @staticmethod
@@ -104,7 +99,7 @@ class CATCHJson(CATCHJsonBase, MapOutputMixin, CATCHQgisHooks):
                     lyrname = Path(lyr.dataProvider().dataSourceUri()).stem
                     if output_name.lower() == lyrname.lower():
                         return lyr
-                except Exception as e:
+                except (RuntimeError, AttributeError) as e:
                     logger.debug(f'Error occurred: {e}')
 
         default_ref_time = self.times(fmt='absolute')[0]

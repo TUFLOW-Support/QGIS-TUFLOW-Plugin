@@ -26,12 +26,15 @@ from qgis.core import (
     QgsFeature,
     QgsProject,
     QgsVectorLayer,
+    QgsWkbTypes,
 )
 
 from .climate_change_scenarios import COL_SSP, COL_YEAR, COL_NAME
 from .arr_shared_functionality import (
     JSON_SKELETON,
     LOSS_EXTRAPOLATION_METHOD_MAPPING,
+    deduplicate_site_names,
+    is_uploadable_boundary_file,
     sanitise_filename_part as _sanitise_filename_part,
     source_file_path as layer_source_file_path,
     write_json_config as _write_json_config,
@@ -123,8 +126,9 @@ class GenerateARRjson:
     ) -> str:
         """Extracts a single feature (``feature_id``) from ``layer`` out to its own ``.shp``
         file (via the ``native:extractbyexpression`` processing tool), since the pytuflow
-        ``arr`` tool's ``site.catchment_boundary`` expects a path to a file containing a single
-        catchment polygon, not a shared multi-feature layer.
+        ``arr`` tool's ``site.catchment_boundary`` only accepts a path to a ``.shp``/``.geojson``/
+        ``.kml`` file containing a single catchment polygon - not a shared multi-feature layer,
+        and not any other vector format (e.g. GPKG) regardless of feature count.
 
         The extracted file is written to a ``"split catchment files"`` subfolder of
         ``output_folder`` (or a temp folder, if ``output_folder`` isn't given/doesn't exist).
@@ -221,6 +225,21 @@ class GenerateARRjson:
     # Build JSON
     # ------------------------------------------------------------------
 
+    @staticmethod
+    def point_feature_to_wgs84_latlong(layer: QgsVectorLayer, feature: QgsFeature) -> dict:
+        """Returns ``{"latitude": float, "longitude": float}`` for a point ``feature`` of
+        ``layer``, transformed from ``layer``'s CRS into WGS84 (``EPSG:4326``) decimal degrees.
+
+        Used for both a catchment's "GIS Layer" location (when the selected layer/feature is a
+        point - its catchment centroid) and the "Outlet Location" GIS point layer (see
+        :meth:`_build_outlet_dict`)."""
+
+        point = feature.geometry().centroid().asPoint()
+        transform = QgsCoordinateTransform(
+            layer.crs(), QgsCoordinateReferenceSystem('EPSG:4326'), QgsProject.instance())
+        wgs84_point = transform.transform(point)
+        return {"latitude": wgs84_point.y(), "longitude": wgs84_point.x()}
+
     def _build_catchment_site_dict(self, row: int) -> dict:
         """Builds the ``site`` section dict for a single row of ``inputs_catchments_table``.
 
@@ -254,20 +273,27 @@ class GenerateARRjson:
             feature = layer.getFeature(feature_id)
             if not feature.isValid():
                 raise ValueError(
-                    f"The selected catchment boundary feature (id {feature_id}) for catchment '{name}' "
+                    f"The selected catchment feature (id {feature_id}) for catchment '{name}' "
                     f"could not be found in layer {layer.name()} or is invalid."
                 )
 
-            # Check if the layer is already a single catchment layer before trying to split
-            if layer.featureCount() == 1:
-                boundary_path = self.source_file_path(layer)
+            if layer.geometryType() == QgsWkbTypes.GeometryType.PointGeometry:
+                # Point layer - the feature is the catchment's centroid, used directly as lat/long
+                latlong = self.point_feature_to_wgs84_latlong(layer, feature)
+                site_dict["latitude"] = latlong["latitude"]
+                site_dict["longitude"] = latlong["longitude"]
             else:
-                output_folder = dock.output_location_outfolder_line.text()
-                boundary_path = self.export_catchment_feature_to_shapefile(layer, feature_id, output_folder, name)
+                # Polygon layer - the feature is a catchment boundary to be uploaded.
+                source_path = self.source_file_path(layer)
+                if layer.featureCount() == 1 and is_uploadable_boundary_file(source_path):
+                    boundary_path = source_path
+                else:
+                    output_folder = dock.output_location_outfolder_line.text()
+                    boundary_path = self.export_catchment_feature_to_shapefile(layer, feature_id, output_folder, name)
 
-            area = self.calculate_catchment_area(layer, [feature])
-            site_dict["catchment_boundary"] = boundary_path
-            site_dict["catchment_area"] = self.site_catchment_area(area)
+                area = self.calculate_catchment_area(layer, [feature])
+                site_dict["catchment_boundary"] = boundary_path
+                site_dict["catchment_area"] = self.site_catchment_area(area)
 
         outlet = self._build_outlet_dict(name)
         if outlet is not None:
@@ -303,11 +329,7 @@ class GenerateARRjson:
                         f"The selected outlet point feature (id {outlet_feature_id}) could not be found in "
                         f"layer {outlet_layer.name()} or is invalid."
                     )
-                point = outlet_feature.geometry().centroid().asPoint()
-                transform = QgsCoordinateTransform(
-                    outlet_layer.crs(), QgsCoordinateReferenceSystem('EPSG:4326'), QgsProject.instance())
-                wgs84_point = transform.transform(point)
-                return {"latitude": wgs84_point.y(), "longitude": wgs84_point.x()}
+                return self.point_feature_to_wgs84_latlong(outlet_layer, outlet_feature)
 
             elif method_index == 1:  # Latitude/longitude
                 return {
@@ -831,4 +853,46 @@ class GenerateARRjson:
                 self.log(f"Skipping catchment '{catchment_label}': {e}", level='warning')
                 errors.append({"catchment": catchment_label, "error": str(e)})
 
+        self._deduplicate_config_site_names(configs)
+
         return {"configs": configs, "errors": errors}
+
+    def _deduplicate_config_site_names(self, configs: list[dict]) -> None:
+        """Detects catchments sharing the same name (case-insensitive/trimmed) across
+        ``configs`` and renames every repeat occurrence (after the first) by appending
+        ``_1``, ``_2``, etc, via :func:`arr_shared_functionality.deduplicate_site_names`.
+
+        Without this, multiple catchments sharing a name would silently overwrite each
+        other's generated ``.json`` config and/or TUFLOW output files (both are named/keyed
+        from ``site.name`` - see :func:`arr_shared_functionality.write_json_configs` and
+        ``pytuflow.arr.writers``). A warning is logged listing every renamed catchment so
+        the user is made aware at runtime.
+
+        Mutates ``configs`` in place - updates both each entry's ``site_name`` and its
+        ``json["site"]["name"]``.
+
+        :param configs: the ``configs`` list built so far by :meth:`build_json_multiple`
+            (``[{"site_name": str, "json": dict}, ...]``).
+        """
+
+        original_names = [entry.get('site_name') or '' for entry in configs]
+        deduplicated_names = deduplicate_site_names(original_names)
+
+        renamed = [
+            (original, new)
+            for original, new in zip(original_names, deduplicated_names)
+            if new != original
+        ]
+        if renamed:
+            summary = '\n'.join(f"  - '{original}' -> '{new}'" for original, new in renamed)
+            self.log(
+                f"{len(renamed)} catchment(s) share a name with another catchment. "
+                f"They have been suffixed with _<n> to ensure the output names are unique: \n\n {summary}",
+                level='warning',
+            )
+
+        for entry, new_name in zip(configs, deduplicated_names):
+            entry['site_name'] = new_name
+            if isinstance(entry.get('json'), dict) and isinstance(entry['json'].get('site'), dict):
+                entry['json']['site']['name'] = new_name
+

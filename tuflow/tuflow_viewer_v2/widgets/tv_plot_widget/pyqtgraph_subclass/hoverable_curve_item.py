@@ -2,21 +2,18 @@ import typing
 
 import numpy as np
 
-from qgis.PyQt.QtCore import QPointF, QRectF, QPoint, QRect, pyqtSignal, QTimer, QSettings
+from qgis.PyQt.QtCore import QPointF, QRectF, QPoint, QRect, pyqtSignal, QTimer, Qt
 from qgis.PyQt.QtWidgets import QToolTip
-from qgis.PyQt.QtGui import QColor
+from qgis.PyQt.QtGui import QColor, QPen
 
 from .hoverable_base_class import HoverableBaseClass
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from .....pyqtgraph import PlotCurveItem, mkPen
-else:
-    from tuflow.pyqtgraph import PlotCurveItem, mkPen
+from tuflow.pyqtgraph import PlotCurveItem, ScatterPlotItem, mkPen, mkBrush
 
 from .channel_curve import ChannelCurve
 
 if typing.TYPE_CHECKING:
-    from ..plotsourceitem import PlotSourceItem
+    from ....plotting.plotsourceitem import PlotSourceItem
 
 
 class HoverableCurveItem(HoverableBaseClass, PlotCurveItem):
@@ -33,6 +30,8 @@ class HoverableCurveItem(HoverableBaseClass, PlotCurveItem):
         self.active_channel_curve = None
         self.channel_curves = []
         self.create_channel_curves()
+        self.marker_item = None  # points drawn on the line, created when first switched on
+        self._marker_style = {'enabled': False, 'symbol': 'o', 'size': 6., 'fill': None, 'outline': None}
 
     def create_channel_curves(self):
         i = -2
@@ -80,6 +79,43 @@ class HoverableCurveItem(HoverableBaseClass, PlotCurveItem):
                 self.is_datetime = is_datetime
 
         self._mouse_shape = None  # forces this to be recalculated
+        self._sync_markers()
+
+    def pixelPadding(self):
+        """A curve without a line (e.g. a single point) has no bounding rect to hover over, so pad it by the snap radius."""
+        padding = super().pixelPadding()
+        pen = self.opts.get('pen')
+        if pen is not None and QPen(pen).style() == Qt.PenStyle.NoPen:
+            padding = max(padding, self.SNAP_RADIUS_PX)
+        return padding
+
+    def markers(self) -> dict:
+        """The marker style: 'enabled', 'symbol', 'size' and the 'fill' and 'outline' colours (default to the line's)."""
+        style = dict(self._marker_style)
+        line_colour = QPen(self.opts['pen']).color() if self.opts.get('pen') is not None else QColor('#000000')
+        style['fill'] = QColor(style['fill'] or line_colour)
+        style['outline'] = QColor(style['outline'] or line_colour)
+        return style
+
+    def set_markers(self, enabled: bool, symbol: str = 'o', size: float = 6., fill: QColor = None, outline: QColor = None):
+        """Shows or hides a marker on each data point of the line. Off by default."""
+        self._marker_style = {'enabled': enabled, 'symbol': symbol, 'size': size, 'fill': fill, 'outline': outline}
+        if enabled and self.marker_item is None:
+            self.marker_item = ScatterPlotItem(hoverable=False)
+            self.marker_item.setParentItem(self)
+            self.marker_item.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+        if self.marker_item is not None:
+            self.marker_item.setVisible(enabled)
+        self._sync_markers()
+
+    def _sync_markers(self):
+        if getattr(self, 'marker_item', None) is None or not self._marker_style['enabled']:  # setData runs during __init__
+            return
+        style = self.markers()
+        x, y = np.asarray(self.xData, dtype=float), np.asarray(self.yData, dtype=float)
+        valid = np.isfinite(x) & np.isfinite(y)
+        self.marker_item.setData(x=x[valid], y=y[valid], symbol=style['symbol'], size=style['size'],
+                                 pen=mkPen(style['outline']), brush=mkBrush(style['fill']))
 
     def is_mouse_over_curve(self, event) -> bool:
         return self.mouseShape().contains(event.pos()) or self.hover_dist < 100

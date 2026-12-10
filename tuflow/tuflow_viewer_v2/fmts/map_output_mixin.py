@@ -4,23 +4,18 @@ import numpy as np
 try:
     import pandas as pd
 except ImportError:
-    from ...pt.pytuflow._outputs.pymesh.stubs import pandas as pd
+    from tuflow.pt.pytuflow._outputs.pymesh.stubs import pandas as pd
 
 from qgis.core import QgsMapLayer, QgsMeshDatasetIndex, QgsMeshLayer, QgsMeshRendererSettings, Qgis, QgsRectangle
-from qgis.PyQt.QtCore import QSettings
 from qgis.PyQt.QtXml import QDomDocument
 
 from .tvoutput import TuflowViewerOutput
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import Output
-    from ...tuflow_plugin_cache import get_cached_content
-else:
-    from tuflow.pt.pytuflow import Output
-    from tuflow.tuflow_plugin_cache import get_cached_content
+from tuflow.pt.pytuflow import Output
+from tuflow.tuflow_plugin_cache import get_cached_content
 
 if typing.TYPE_CHECKING:
-    from ..widgets.tv_plot_widget.plotsourceitem import PlotSourceItem
+    from ..plotting.plotsourceitem import PlotSourceItem
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
@@ -38,8 +33,8 @@ class MapOutputMixin(TuflowViewerOutput):
         for lyr, sig in self._style_changed_signals.items():
             try:
                 lyr.styleChanged.disconnect(sig)
-            except Exception as e:
-                logger.debug(f'Error occurred: {e}')
+            except (TypeError, RuntimeError) as e:
+                logger.debug(f'[MapOutputMixin._teardown_viewer_output_mixin - styleChanged.disconnect] Error occurred: {e}')
 
     def maximum(self, data_type: str) -> float:
         return self._driver.maximum(data_type)

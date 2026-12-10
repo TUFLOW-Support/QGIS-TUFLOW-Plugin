@@ -1,10 +1,6 @@
-from qgis.PyQt.QtCore import QSettings
 from qgis.core import QgsMeshLayer, QgsMeshDataProvider
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow._outputs.pymesh import PyDAT as PyDATBase
-else:  # when running tests outside of QGIS environment
-    from tuflow.pt.pytuflow._outputs.pymesh import PyDAT as PyDATBase
+from tuflow.pt.pytuflow._outputs.pymesh import PyDAT as PyDATBase
 
 
 class PyDAT(PyDATBase):

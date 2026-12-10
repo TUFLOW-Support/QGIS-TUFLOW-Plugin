@@ -26,12 +26,8 @@ def main():
                 f.write('\n')
                 f.write('from .tab_widget import CustomTabWidget\n')
                 f.write('from .tv_plot_widget.time_series_plot_widget import TimeSeriesPlotWidget\n')
-                f.write('if not QtCore.QSettings().value(\'TUFLOW/TestCase\', False, type=bool):')
-                f.write('   from ...compatibility_routines import (QT_HORIZONTAL, QT_TAB_WIDGET_TRIANGULAR, QT_RICH_TEXT, QT_DOCK_WIDGET_AREA_NONE,\n'
-                        '                                          QT_SIZE_POLICY_EXPANDING, QT_SIZE_POLICY_MINIMUM)\n')
-                f.write('else:\n')
-                f.write('   from tuflow.compatibility_routines import (QT_HORIZONTAL, QT_TAB_WIDGET_TRIANGULAR, QT_RICH_TEXT, QT_DOCK_WIDGET_AREA_NONE,\n'
-                    '                                                  QT_SIZE_POLICY_EXPANDING, QT_SIZE_POLICY_MINIMUM)\n')
+                f.write('from tuflow.compatibility_routines import (QT_HORIZONTAL, QT_TAB_WIDGET_TRIANGULAR, QT_RICH_TEXT, QT_DOCK_WIDGET_AREA_NONE,\n'
+                        '                                           QT_SIZE_POLICY_EXPANDING, QT_SIZE_POLICY_MINIMUM)\n')
                 continue
             if 'QtCore.Qt.Horizontal' in line:
                 line = line.replace('QtCore.Qt.Horizontal', 'QT_HORIZONTAL')

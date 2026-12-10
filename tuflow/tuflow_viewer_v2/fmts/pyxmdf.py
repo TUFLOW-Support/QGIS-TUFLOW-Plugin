@@ -2,23 +2,18 @@ import os
 import typing
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QSettings
 from qgis.core import QgsMeshLayer
 
 from .copy_on_load_mixin import CopyOnLoadMixin
-from ..tvinstance import get_viewer_instance
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow._outputs.pymesh import PyXMDF as PyXMDFBase, QgisDataExtractor, PyXMDFDataExtractor
-else:  # when running tests outside of QGIS environment
-    from tuflow.pt.pytuflow._outputs.pymesh import PyXMDF as PyXMDFBase, QgisDataExtractor, PyXMDFDataExtractor
+from tuflow.pt.pytuflow._outputs.pymesh import PyXMDF as PyXMDFBase, QgisDataExtractor, PyXMDFDataExtractor
 
 
 class PyXMDF(PyXMDFBase, CopyOnLoadMixin):
 
     def __init__(self, fpath: Path | str, twodm: Path | str = None, geom_driver: str = None, engine: str = None, mesh: typing.Any = None):
         self.copied_files = {}
-        if mesh is None and get_viewer_instance().settings.copy_results_on_load:
+        if mesh is None and self.services.settings.copy_results_on_load:
             orig = fpath
             fpath = self.copy(Path(fpath))
             self.copied_files[str(fpath)] = (str(orig), os.path.getmtime(orig))

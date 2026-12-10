@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
+
+<svg
+   width="24"
+   height="24"
+   viewBox="0 0 24 24"
+   fill="none"
+   version="1.1"
+   id="svg4"
+   sodipodi:docname="double-arrow-up.svg"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs4" />
+  <sodipodi:namedview
+     id="namedview4"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="22.825407"
+     inkscape:cx="13.099438"
+     inkscape:cy="12.770857"
+     inkscape:current-layer="svg4" />
+  <path
+     d="m 13.159695,8.0313415 h 3.043676 V 22.03793 h 2.029117 V 8.0313415 h 3.043675 V 6.7580152 L 17.217929,1.6647107 13.159695,6.7580152 Z"
+     fill="#000000"
+     id="path1-9"
+     style="stroke-width:1.1366;fill:#d2d2d2;fill-opacity:1" />
+  <path
+     d="M 2.4473236,8.0313415 H 5.4909992 V 22.03793 H 7.5201161 V 8.0313415 H 10.563793 V 6.7580154 L 6.5055578,1.6647107 2.4473236,6.7580154 Z"
+     fill="#000000"
+     id="path1"
+     style="stroke-width:1.1366;fill:#d2d2d2;fill-opacity:1" />
+</svg>

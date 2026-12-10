@@ -35,6 +35,8 @@ class TuflowViewerSettings:
             ('Flood Modeller', True),
             ('Flood Modeller DAT', True),
             ('FV BC Tide', True),
+            ('FV PTM NC', True),
+            ('2D Long Profile', True)
         ])
         self.enabled_fmts.callback = self.save
         self.theme_name = 'Light'

@@ -5,20 +5,15 @@ import numpy as np
 try:
     import pandas as pd
 except ImportError:
-    from ...pt.pytuflow._outputs.pymesh.stubs import pandas as pd
-from qgis.PyQt.QtCore import QSettings
+    from tuflow.pt.pytuflow._outputs.pymesh.stubs import pandas as pd
 from qgis.core import QgsMeshLayer, QgsProject
 
 from .mesh_mixin import MeshMixin
 from .qgis_mesh_api_mixin import QgisMeshAPIMixin
 from .pydat import PyDAT
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import DAT as DATBase
-    from ...pt.pytuflow._outputs.helpers.super_file import SuperFile
-else:  # when running tests outside of QGIS environment
-    from tuflow.pt.pytuflow import DAT as DATBase
-    from tuflow.pt.pytuflow._outputs.helpers.super_file import SuperFile
+from tuflow.pt.pytuflow import DAT as DATBase
+from tuflow.pt.pytuflow._outputs.helpers.super_file import SuperFile
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
@@ -29,11 +24,17 @@ class DAT(DATBase, MeshMixin, QgisMeshAPIMixin):
     LAYER_TYPE = 'Surface'
 
     def __init__(self, fpath: str | Path, twodm: str | Path = None, layer: QgsMeshLayer = None, dats: list[str | Path] = ()):
+        # if loading from a project, the layer is already available and loaded
+        # in situations where the layer is provided, then we don't want to override
+        # certain properties, like the reference time
+        layer_provided = layer is not None
+
         super(DAT, self).__init__(fpath, twodm)
         if dats:
             self._dats = [Path(x) for x in dats]
         self._driver = PyDAT(self._dats, self.twodm, geom_driver='qgis', engine='qgis', mesh=layer)
         self._init_viewer_output_mixin(self.name)
+        self._layer_provided = layer_provided
         self._load()
 
         self._layer = self._driver.lyr

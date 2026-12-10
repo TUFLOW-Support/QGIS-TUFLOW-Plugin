@@ -298,7 +298,8 @@ QToolButton:hover, QToolButton::menu-button:hover
 }
 QToolButton:checked
 {
-    border: 1px solid @selection;
+    border: 2px solid @selection;
+    background-color: @darkalternativegradient;
 }
 QToolButton:checked:disabled
 {
@@ -334,8 +335,35 @@ QToolButton::menu-indicator:disabled
 }
 QToolBar QToolButton, QToolButton::menu-button
 {
+    border-width: 2px;
     border-color: rgba(0,0,0,0);
     background-color: none;
+}
+
+/* toolbar buttons are autoRaise, so these need the extra specificity to beat QToolButton[autoRaise=true] */
+QToolBar QToolButton[autoRaise=true]
+{
+    border: 2px solid rgba(0,0,0,0);
+}
+QToolBar QToolButton:checked, QToolBar QToolButton[autoRaise=true]:checked
+{
+    border: 2px solid @selection;
+    background-color: @darkalternativegradient;
+}
+/* the generic :focus rules set a 1px border, which would resize a focused (just clicked) toolbar button */
+QToolBar QToolButton[autoRaise=true]:focus:!pressed
+{
+    border: 2px solid @focusdark;
+}
+QToolBar QToolButton[autoRaise=true]:checked:focus:!pressed
+{
+    border: 2px solid @selection;
+}
+/* the generic hover rule draws a 1px menu arrow outline in a fixed colour (:checked is not matched on subcontrols), so the
+   arrow section is left borderless and the toolbar button's own 2px border outlines the whole button instead */
+QToolBar QToolButton::menu-button, QToolBar QToolButton::menu-button:hover, QToolBar QToolButton::menu-button::hover
+{
+    border: 2px solid rgba(0,0,0,0);
 }
 
 QPushButton:hover, QToolButton:hover {

@@ -1,9 +1,6 @@
-from qgis.PyQt.QtCore import pyqtSignal, QSettings
+from qgis.PyQt.QtCore import pyqtSignal
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ....dataset_menu import DatasetMenu
-else:
-    from tuflow.dataset_menu import DatasetMenu
+from tuflow.dataset_menu import DatasetMenu
 
 from .depth_averaging_method_menu import (SingleVerticalLevelFromTop, SingleVerticalLevelFromBottom,
                                           MultiVerticalLevelFromTop, MultiVerticalLevelFromBottom, DepthRelToTop,

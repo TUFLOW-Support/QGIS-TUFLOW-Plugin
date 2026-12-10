@@ -2,17 +2,14 @@ import typing
 
 import numpy as np
 
-from qgis.PyQt.QtCore import Qt, QPointF, QSettings
+from qgis.PyQt.QtCore import Qt, QPointF
 
 from .hoverable_base_class import HoverableBaseClass
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from .....pyqtgraph import ScatterPlotItem
-else:
-    from tuflow.pyqtgraph import ScatterPlotItem
+from tuflow.pyqtgraph import ScatterPlotItem
 
 if typing.TYPE_CHECKING:
-    from ...tv_plot_widget.plotsourceitem import PlotSourceItem
+    from ....plotting.plotsourceitem import PlotSourceItem
 
 
 class NodeCurve:

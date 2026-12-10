@@ -1,7 +1,7 @@
 from qgis.PyQt.QtWidgets import QWidgetAction
-from qgis.PyQt.QtCore import pyqtSignal, QSettings
+from qgis.PyQt.QtCore import pyqtSignal
 
-from ....dataset_menu import DatasetMenu
+from tuflow.dataset_menu import DatasetMenu
 from .action import DepthAverageWidgetAction
 from .single_level import SingleLevelWidgetAction
 from .multi_level import MultiLevelWidgetAction
@@ -10,10 +10,7 @@ from .sigma import SigmaWidgetAction
 from .height import HeightWidgetAction
 from .elevation import ElevationWidgetAction
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ....compatibility_routines import is_qt6
-else:
-    from tuflow.compatibility_routines import is_qt6
+from tuflow.compatibility_routines import is_qt6
 
 if is_qt6:
     from qgis.PyQt.QtGui import QAction

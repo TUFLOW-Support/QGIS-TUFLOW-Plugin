@@ -4,8 +4,8 @@ sys.path.append(str(Path(__file__).parents[3]))
 
 from qgis.core import QgsVectorLayer
 
-from .stubs.qgis_stubs import QGIS
-from ._utils import get_dataset_path, TuflowViewerTestCase
+from tuflow.tuflow_viewer_v2.tests.stubs.qgis_stubs import QGIS
+from tuflow.tuflow_viewer_v2.tests._utils import get_dataset_path, TuflowViewerTestCase
 from tuflow.gui.styling import apply_tf_style_gpkg_ts
 
 

@@ -9,7 +9,7 @@ from qgis.PyQt.QtGui import QColor, QMouseEvent
 
 from .draw_tool import DrawTool
 
-from ...compatibility_routines import QT_CURSOR_CROSS, QT_LEFT_BUTTON, QT_RIGHT_BUTTON, QT_KEY_MODIFIER_CONTROL
+from tuflow.compatibility_routines import QT_CURSOR_CROSS, QT_LEFT_BUTTON, QT_RIGHT_BUTTON, QT_KEY_MODIFIER_CONTROL
 
 if typing.TYPE_CHECKING:
     from ..widgets.tv_plot_widget.base_plot_widget import TVPlotWidget
@@ -70,7 +70,7 @@ class PointDraw(DrawTool):
             for m in self.markers:
                 try:
                     self.canvas.scene().removeItem(m)
-                except Exception as e:
+                except RuntimeError as e:
                     logger.debug(f'Error occurred: {e}')
             self.markers.clear()
 
@@ -81,7 +81,7 @@ class PointDraw(DrawTool):
             try:
                 self.canvas.scene().removeItem(map_item)
                 logger.debug(f'Marker removed: {map_item.color().name()}')
-            except Exception as e:
+            except RuntimeError as e:
                 logger.debug(f'Error occurred: {e}')
             return
         self.clear(idx)
@@ -114,8 +114,8 @@ class PointDraw(DrawTool):
             point = self.canvas.getCoordinateTransform().toMapCoordinates(e.pos())
             marker = None
             if e.modifiers() & QT_KEY_MODIFIER_CONTROL:
-                if self.plot_widget.draw_menu_editable_action():
-                    marker = self.plot_widget.draw_menu_editable_action().map_item
+                if self.plot_widget.drawing.editable_action():
+                    marker = self.plot_widget.drawing.editable_action().map_item
                     new = False
             else:
                 new = True

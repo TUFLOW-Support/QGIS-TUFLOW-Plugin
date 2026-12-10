@@ -1,13 +1,9 @@
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QSettings
 from qgis.PyQt.QtWidgets import QDialog, QFileDialog
 from qgis.core import QgsApplication
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...forms.FMResImport_Dialog import Ui_FMResDialog
-else:
-    from tuflow.forms.FMResImport_Dialog import Ui_FMResDialog
+from tuflow.forms.FMResImport_Dialog import Ui_FMResDialog
 
 
 class FMImportDialog(QDialog, Ui_FMResDialog):

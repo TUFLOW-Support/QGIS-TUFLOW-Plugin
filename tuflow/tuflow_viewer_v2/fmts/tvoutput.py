@@ -7,25 +7,47 @@ from uuid import uuid4
 
 import numpy as np
 
-from ..tvinstance import get_viewer_instance
+from ..enums import LayerType
+from ..output_services import OutputServicesUser
+from tuflow.pt.pytuflow._outputs.output import DEFAULT_REFERENCE_TIME as PYTUFLOW_DEFAULT_REFERENCE_TIME
 
 try:
     import pandas as pd
 except ImportError:
-    from ...pt.pytuflow._outputs.pymesh.stubs import pandas as pd
-from qgis.core import QgsMapLayer, QgsProject
+    from tuflow.pt.pytuflow._outputs.pymesh.stubs import pandas as pd
+from qgis.core import QgsMapLayer, QgsProject, QgsFeature
 from qgis.PyQt.QtCore import QDateTime, QTimer
 from qgis.PyQt.QtWidgets import QDockWidget, QToolButton, QDoubleSpinBox, QComboBox, QDateTimeEdit
 
 if typing.TYPE_CHECKING:
-    from ..widgets.tv_plot_widget.plotsourceitem import PlotSourceItem
+    from ..plotting.plotsourceitem import PlotSourceItem
 
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
 
+FeatureLocation = tuple[str, str, str]  # location ID, domain, channel type
 
-class TuflowViewerOutput:
+
+def mode(a, axis=0):
+    scores = np.unique(np.ravel(a))
+    testshape = list(a.shape)
+    testshape[axis] = 1
+    oldmostfreq = np.zeros(testshape)
+    oldcounts = np.zeros(testshape)
+    mostfrequent = None
+
+    for score in scores:
+        template = (a == score)
+        counts = np.expand_dims(np.sum(template, axis),axis)
+        mostfrequent = np.where(counts > oldcounts, score, oldmostfreq)
+        oldcounts = np.maximum(counts, oldcounts)
+        oldmostfreq = mostfrequent
+
+    return mostfrequent, oldcounts
+
+
+class TuflowViewerOutput(OutputServicesUser):
     """Base class / mixin for Tuflow Viewer outputs that can be added to the QGIS map canvas.
     Class should be mixed in with pytuflow output classes.
     """
@@ -33,8 +55,34 @@ class TuflowViewerOutput:
     DRIVER_NAME = ''
     LAYER_TYPE = ''
     AUTO_LOAD_METHOD = 'DragDrop'
+    SUPPORTS_NODE_LONG_SECTION = False  # a selected node can be part of a long section (e.g. Flood Modeller)
+    SUPPORTS_FLUX = False  # flux across a line can be extracted using ``flux()``
+
+    def selection_location(self, feature: QgsFeature, layer_name: str) -> 'FeatureLocation | None':
+        """Returns (location ID, domain, channel type) for a selected feature of one of this output's layers.
+
+        Returns None if the output is plotted from feature geometry rather than an ID (e.g. map outputs).
+        """
+        return None
+
+    @property
+    def is_surface(self) -> bool:
+        """True for map (mesh/grid) outputs that are plotted from geometry rather than from an ID."""
+        return self.LAYER_TYPE == LayerType.SURFACE
+
+    @property
+    def reference_time(self) -> datetime | None:
+        return self._reference_time_
+
+    @reference_time.setter
+    def reference_time(self, reference_time: datetime):
+        self._reference_time_ = reference_time
+        if hasattr(self, '_driver') and hasattr(self._driver, 'reference_time'):
+            self._driver.reference_time = reference_time
 
     def _init_viewer_output_mixin(self, output_name: str):
+        if getattr(self, '_reference_time_', None) is None:  # the driver may have already read it from the result
+            self._reference_time_ = PYTUFLOW_DEFAULT_REFERENCE_TIME
         self.start_time = None
         self.end_time = None
         self.timestep = None
@@ -50,8 +98,8 @@ class TuflowViewerOutput:
         for lyr in self.map_layers():
             try:
                 lyr.nameChanged.disconnect(self.name_changed)
-            except Exception as e:
-                logger.debug(f'Error occurred: {e}')
+            except (TypeError, RuntimeError) as e:
+                logger.debug(f'[TuflowViewerOutput._teardown_viewer_output_mixin - nameChanged.disconnect] Error occurred: {e}')
 
     def connect_name_changed(self):
         for lyr in self.map_layers():
@@ -60,21 +108,7 @@ class TuflowViewerOutput:
     def name_changed(self):
         for lyr in self.map_layers():
             self.name = lyr.name()
-        self.update_plot_windows_with_new_name()
-
-    def update_plot_windows_with_new_name(self):
-        tv = get_viewer_instance()
-        if tv is None:
-            return
-        idx = list(tv._outputs.keys()).index(self.id) if self.id in tv._outputs else -1
-        if idx == -1:
-            return
-        for plot_window in tv._plot_windows.values():
-            for tab in (plot_window.tabWidget_view1, plot_window.tabWidget_view2):
-                for i in range(tab.count()):
-                    plot = tab.widget(i)
-                    action = plot.toolbar.result_names_menu.actions()[idx]
-                    action.setText(self.name)
+        self.services.output_renamed(self)
 
     def generate_id(self, output_name: str) -> str:
         self.id = f'{output_name}_{uuid4()}'
@@ -116,7 +150,7 @@ class TuflowViewerOutput:
             if not lyr.isValid():
                 logger.error('Vector layer for {class} output not found in project: {name}'.format(**d))
                 raise ValueError('Vector layer for {class} output not found in project: {name}'.format(**d))
-        out_cls = get_viewer_instance().output_handlers.get(d['class'])
+        out_cls = cls.services.registry.handlers.get(d['class'])
         res = out_cls(fpath=cls._abs_path(d['fpath']), layers=lyrs)
         res.id = d['id']
         res.duplicated_outputs = [QgsProject.instance().mapLayer(x) for x in d['duplicated'] if QgsProject.instance().mapLayer(x)]
@@ -208,7 +242,14 @@ class TuflowViewerOutput:
         if not times:
             return
         diff = np.diff(times)
-        self.timestep = diff[diff != timedelta(seconds=0)].min().total_seconds()
+        diff = diff[diff != timedelta(seconds=0)]
+        min_ = diff.min().total_seconds()
+        mode_, count = mode(diff)
+        mode_ = mode_[0].total_seconds()
+        if count[0] > 1:
+            self.timestep = mode_
+        else:
+            self.timestep = min_ 
         self.start_time = times[0] if times else None
         self.end_time = times[-1] if times else None
         # if self.end_time:
@@ -217,17 +258,23 @@ class TuflowViewerOutput:
     def _set_custom_property(self, *args, **kwargs):
         logger.debug(f'Setting custom property for {self.__class__.__name__} ({self.name})')
         for lyr in self.map_layers():
-            if not lyr.customProperty('tuflow_viewer'):
+            if lyr.customProperty('tuflow_viewer'):
                 continue
             lyr.blockSignals(True)
             lyr.setCustomProperty('tuflow_viewer', self.to_json())
             lyr.blockSignals(False)
-        QTimer.singleShot(100, lambda: self.set_reference_time(self.reference_time))
+        QTimer.singleShot(100, self._set_reference_time_delayed)
+
+    def _set_reference_time_delayed(self):
+        try:
+            self.set_reference_time(self.reference_time)
+        except RuntimeError:  # the layer was removed before the timer fired
+            logger.debug('Skipped setting reference time, the layer has been deleted')
 
     def _init_styling(self, map_layers: list[QgsMapLayer], lyr2resultstyle: dict):
         for lyr in map_layers:
             custom_property = lyr.customProperty('tuflow_viewer')
-            if custom_property:
+            if not custom_property:
                 continue
             lyr.customPropertyChanged.connect(self._set_custom_property)
 

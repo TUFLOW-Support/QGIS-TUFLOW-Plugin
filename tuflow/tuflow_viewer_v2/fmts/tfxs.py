@@ -8,19 +8,16 @@ import numpy as np
 try:
     import pandas as pd
 except ImportError:
-    from ...pt.pytuflow._outputs.pymesh.stubs import pandas as pd
-from qgis.PyQt.QtCore import QSettings
-from qgis.core import QgsVectorLayer
+    from tuflow.pt.pytuflow._outputs.pymesh.stubs import pandas as pd
+from qgis.core import QgsVectorLayer, QgsFeature
 
-from .tvoutput import TuflowViewerOutput
+from .tvoutput import TuflowViewerOutput, FeatureLocation
+from .xs_location import cross_section_location
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import CrossSections, TuflowPath
-else:
-    from tuflow.pt.pytuflow import CrossSections, TuflowPath
+from tuflow.pt.pytuflow import CrossSections, TuflowPath
 
 if typing.TYPE_CHECKING:
-    from ..widgets.tv_plot_widget.plotsourceitem import PlotSourceItem
+    from ..plotting.plotsourceitem import PlotSourceItem
 
 
 logger = logging.getLogger('tuflow_viewer')
@@ -40,6 +37,9 @@ class TuflowCrossSections(CrossSections, TuflowViewerOutput):
     LAYER_TYPE = 'CrossSection'
     AUTO_LOAD_METHOD = 'OnOpened'
 
+    def selection_location(self, feature: QgsFeature, layer_name: str) -> FeatureLocation:
+        return cross_section_location(feature)
+
     def __init__(self, fpath: str, layers: list[QgsVectorLayer] = ()):
         super(TuflowCrossSections, self).__init__(fpath)
         self._init_viewer_output_mixin(self.name)
@@ -58,7 +58,8 @@ class TuflowCrossSections(CrossSections, TuflowViewerOutput):
             with TuflowPath(fpath).open_gis() as fo:
                 for f in fo:
                     return len(f.attrs) >= 9 and [x.lower() for x in f.attrs.keys()][:5] == TUFLOW_CROSS_SECTION_ATTR_NAMES
-        except Exception:
+        except Exception:  # probing an arbitrary file, any failure just means it is not this format
+            logger.debug('Not a TUFLOW cross section file: {}'.format(fpath), exc_info=True)
             return False
         return False
 

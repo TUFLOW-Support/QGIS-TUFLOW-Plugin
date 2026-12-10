@@ -1,48 +1,58 @@
 import numpy as np
+import typing
 try:
     import pandas as pd
 except ImportError:
-    from ....pt.pytuflow._outputs.pymesh.stubs import pandas as pd
+    from tuflow.pt.pytuflow._outputs.pymesh.stubs import pandas as pd
 from datetime import datetime, timezone, timedelta
-
-from qgis.PyQt.QtCore import QSettings
 
 from .pyqtgraph_subclass.hoverable_curve_item import HoverableCurveItem
 from .pyqtgraph_subclass.tuflow_viewer_curve import TuflowViewerCurve
 from .pyqtgraph_subclass.text_curve_item import TextCurveItem
 
+from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtGui import QColor, QPen
+from tuflow.pt.pytuflow import TimeSeries
+
 from .base_plot_widget import TVPlotWidget
-from .mixins.time_series_plot_helper_mixin import TimeSeriesPlotHelperMixin
-from .plotsourceitem import PlotSourceItem
-from ...tvinstance import get_viewer_instance
+from ...enums import PlotType, FluxDataType
+from .plot_data.time_series import TimeSeriesPlotData
+from ...plotting.plotsourceitem import PlotSourceItem
 from ...tvdeveloper_tools import Profiler
 
 
 from ...temporal_controller_widget import temporal_controller
+from .qgis_hooks import qgis_current_time
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ....pyqtgraph import mkPen, PlotCurveItem, InfiniteLine, DateAxisItem, AxisItem, ViewBox, mkBrush
-    from ....compatibility_routines import is_qt6
-else:
-    from tuflow.pyqtgraph import mkPen, PlotCurveItem, InfiniteLine, DateAxisItem, AxisItem, ViewBox, mkBrush
-    from tuflow.compatibility_routines import is_qt6
+from tuflow.pyqtgraph import mkPen, PlotCurveItem, InfiniteLine, DateAxisItem, AxisItem, ViewBox, mkBrush
+from tuflow.compatibility_routines import is_qt6
 
 if is_qt6:
     from qgis.PyQt.QtGui import QAction
 else:
     from qgis.PyQt.QtWidgets import QAction
 
+if typing.TYPE_CHECKING:
+    from ...fmts.tvoutput import TuflowViewerOutput
+
 import logging
 logger = logging.getLogger('tuflow_viewer')
 
 
-class TimeSeriesPlotWidget(TVPlotWidget, TimeSeriesPlotHelperMixin):
-    PLOT_TYPE = 'Timeseries'
+_MAXIMUM_RESULT_POINT_SIZE = 7.
+
+
+class TimeSeriesPlotWidget(TVPlotWidget):
+    PLOT_TYPE = PlotType.TIMESERIES
 
     def __init__(self, parent=None):
-        self._geom_type = 'marker'
+        self._flux_mode = False
         super(TimeSeriesPlotWidget, self).__init__(parent)
-        self._init_plot_helper()
+        self.plot_data = TimeSeriesPlotData(self)
+
+        # the draw tool draws flux lines as well as markers
+        self.drawing.add_geom_type('line')
+        self.toolbar.flux_tool_toggled.connect(self._on_flux_toggled)
 
         # context menu
         self.add_context_menu_group(group_name='time_series', insert_before=['Plot Options'])
@@ -72,20 +82,69 @@ class TimeSeriesPlotWidget(TVPlotWidget, TimeSeriesPlotHelperMixin):
         self._cur_time_item = None
         self._time_being_dragged = False
 
+    @property
+    def _geom_type(self) -> str:
+        """Markers are drawn to plot time series, and lines are drawn to plot flux."""
+        return 'line' if self._flux_mode else 'marker'
+
+    def uses_geom_type(self, geom_type: str) -> bool:
+        return geom_type in ('marker', 'line')
+
+    def _on_flux_toggled(self, enabled: bool):
+        # the flux tool only changes the draw/selection tools. What is plotted depends on the flux data types.
+        self._flux_mode = enabled
+        self.drawing.on_geom_type_changed()
+        if not enabled:
+            self.plot_manager.resync_feature_selection()
+            self.update_plot()
+
     def close(self):
+        try:
+            self.toolbar.flux_tool_toggled.disconnect(self._on_flux_toggled)
+        except (TypeError, RuntimeError) as e:
+            logger.debug(f'[TimeSeriesPlotWidget.close - flux_tool_toggled.disconnect] Error occurred: {e}')
         super().close()
-        self._teardown_plot_helper()
+        self.plot_data.teardown()
 
     def plot_data_types(self, output_names: list[str]) -> list[str]:
-        return get_viewer_instance().data_types(output_names, 'timeseries')
+        return self.tv.registry.data_types(output_names, 'timeseries')
+
+    def plot_maximum_data_types(self, output_names: list[str]) -> list[str]:
+        data_types = []
+        for name in output_names:
+            for output in self.tv.registry.outputs(name):
+                if not isinstance(output, TimeSeries):
+                    continue
+                data_types.extend(x for x in output.data_types('timeseries') if x not in data_types)
+        return data_types
 
     def plot_data_types_3d(self, output_names: list[str]) -> list[str]:
-        return get_viewer_instance().data_types(output_names, 'timeseries/3d')
+        return self.tv.registry.data_types(output_names, 'timeseries/3d')
 
     def qgis_time_changed(self):
         super().qgis_time_changed()
         if hasattr(self, '_show_current_time'):  # may only be partially loaded
             self._update_display_time(self._show_current_time.isChecked())
+
+    def update_reference_time(self, output: 'TuflowViewerOutput', old_reference_time: datetime):
+        """Shift the datetime x-data of the output's curves after its reference time has changed."""
+        if not self.as_datetime.isChecked():
+            return
+        shift = (output.reference_time - old_reference_time).total_seconds()
+        if not shift:
+            return
+        for item in self.plot_graph.items():
+            if not isinstance(item, TuflowViewerCurve) or item.output_id != output.id:
+                continue
+            if not item.xData.size:
+                continue
+            xdata = [float(x) + shift for x in item.xData]
+            item.src_item.xdata = xdata
+            item.setData(x=xdata, y=item.yData, is_datetime=True)
+        self._update_display_time(self._show_current_time.isChecked())
+        self.plot_graph.getViewBox().autoRange()
+        if self.secondary_vb and self.secondary_vb.isVisible():
+            self.secondary_vb.autoRange()
 
     def plot_flow_regime(self, src_item: 'PlotSourceItem') -> TextCurveItem:
         parent_curve = None
@@ -149,6 +208,18 @@ class TimeSeriesPlotWidget(TVPlotWidget, TimeSeriesPlotHelperMixin):
             if 'flow regime' in curve.src_item.data_type:
                 self.plot_flow_regime(curve.src_item)
 
+    @staticmethod
+    def _restyle_for_maximum(plot_item: HoverableCurveItem, is_maximum: bool):
+        """Switches an overwritten curve between maximum (point only) and normal (line) styling."""
+        pen = QPen(plot_item.opts['pen'])
+        pen.setStyle(Qt.PenStyle.NoPen if is_maximum else Qt.PenStyle.SolidLine)
+        plot_item.setPen(pen)
+        if is_maximum:
+            colour = QColor(pen.color())
+            plot_item.set_markers(True, size=_MAXIMUM_RESULT_POINT_SIZE, fill=colour, outline=colour)
+        else:
+            plot_item.set_markers(False)
+
     def _update_plot(self, for_adding: list['PlotSourceItem'], for_overwrite: list['PlotSourceItem']):
         profiler = Profiler()
         profiler('Time Series Plot Total Time')
@@ -170,7 +241,9 @@ class TimeSeriesPlotWidget(TVPlotWidget, TimeSeriesPlotHelperMixin):
 
         time_fmt = 'absolute' if self.as_datetime.isChecked() else 'relative'
         for src_item in for_adding:
-            for src_item_filled in self._populate_plot_data(src_item, time_fmt):
+            self.active_tool_label.pump()
+            for src_item_filled in self.plot_data.populate(src_item, time_fmt):
+                self.active_tool_label.pump()
 
                 if src_item_filled.is_flow_regime:
                     profiler('Time Series - Plot Flow Regime')
@@ -183,25 +256,31 @@ class TimeSeriesPlotWidget(TVPlotWidget, TimeSeriesPlotHelperMixin):
 
                 if for_overwrite:
                     profiler('Time Series - Overwrite Plot Item')
-                    item_for_overwrite = for_overwrite.pop(0)
-                    plot_item = self.item_2_curve(item_for_overwrite, self.plot_graph)
+                    # prefer replacing a curve of the same kind (maximum vs. normal), otherwise take the first available
+                    idx = next((i for i, x in enumerate(for_overwrite) if x.is_maximum == src_item_filled.is_maximum), 0)
+                    item_for_overwrite = for_overwrite.pop(idx)
+                    plot_item = self.plot_manager.item_2_curve(item_for_overwrite, self.plot_graph)
                     plot_item.setData(x=src_item_filled.xdata, y=src_item_filled.ydata, name=src_item_filled.label)
                     src_item_filled.colour = item_for_overwrite.colour
+                    if item_for_overwrite.is_maximum != src_item_filled.is_maximum:
+                        self._restyle_for_maximum(plot_item, src_item_filled.is_maximum)
                     plot_item.src_item = src_item_filled
                     profiler('Time Series - Overwrite Plot Item')
                 else:
                     profiler('Time Series - Add New Plot Item')
-                    c = src_item_filled.colour if src_item_filled.colour else self.next_colour(src_item_filled.sel_type)
+                    c = src_item_filled.colour if src_item_filled.colour else self.next_colour(src_item_filled.sel_type, 'line' if src_item_filled.data_type in tuple(FluxDataType) else None)
                     src_item_filled.colour = c
                     c = self._colours.shift_colour(c, self.plot_graph.getViewBox())  # shift colour if it is already in use on the same plot
                     plot_item = HoverableCurveItem(
                         x=src_item_filled.xdata,
                         y=src_item_filled.ydata,
                         name=src_item_filled.label,
-                        pen=mkPen(c, width=2),
+                        pen=mkPen(c, width=2, style=Qt.PenStyle.NoPen if src_item_filled.is_maximum else Qt.PenStyle.SolidLine),  # a single point has no line
                         src_item=src_item_filled,
                         connect='finite',
                     )
+                    if src_item_filled.is_maximum:
+                        plot_item.set_markers(True, size=_MAXIMUM_RESULT_POINT_SIZE, fill=QColor(c), outline=QColor(c))
                     self.plot_graph.addItem(plot_item)
                     plot_item.sigHoverEvent.connect(self._on_hover)
                     profiler('Time Series - Add New Plot Item')
@@ -209,7 +288,7 @@ class TimeSeriesPlotWidget(TVPlotWidget, TimeSeriesPlotHelperMixin):
         # add back in any flow regime curves that were unused
         for_overwrite.extend([x.src_item for x in old_regime_curves])
 
-        self.remove_items_from_plot(for_overwrite)
+        self.plot_manager.remove_items_from_plot(for_overwrite)
 
         self.update_flow_regime_curve(new_regime_curves)
 
@@ -217,7 +296,7 @@ class TimeSeriesPlotWidget(TVPlotWidget, TimeSeriesPlotHelperMixin):
         profiler.report()
 
     def _current_plot_time(self) -> datetime | float | None:
-        dt = self.qgis_current_time()
+        dt = qgis_current_time()
         if dt is None:
             return None
         if self.as_datetime.isChecked():
@@ -279,7 +358,7 @@ class TimeSeriesPlotWidget(TVPlotWidget, TimeSeriesPlotHelperMixin):
                 return
             try:
                 cur_time = output.reference_time + pd.Timedelta(hours=cur_time)
-            except Exception as e:
+            except (TypeError, ValueError, AttributeError) as e:
                 logger.debug(f'Error occurred: {e}')
         temporal_controller.setCurrentTime(cur_time)
 
@@ -291,6 +370,8 @@ class TimeSeriesPlotWidget(TVPlotWidget, TimeSeriesPlotHelperMixin):
             axis = AxisItem(orientation='bottom', pen=self.plot_graph.getAxis('bottom').pen())
         self.plot_graph.setAxisItems({'bottom': axis})
         self.plot_graph.plotItem.updateGrid()
+        self.axis_style.apply()  # the new axis item has default fonts
+        self.axis_labels.refresh()
 
         for item in self.plot_graph.items():
             if not isinstance(item, TuflowViewerCurve):
@@ -298,7 +379,7 @@ class TimeSeriesPlotWidget(TVPlotWidget, TimeSeriesPlotHelperMixin):
             xdata = item.xData
             if not xdata.size:
                 continue
-            output = self.tv.output(item.output_id)
+            output = self.tv.registry.output(item.output_id)
             if not output:
                 continue
             if checked:
@@ -317,9 +398,9 @@ class TimeSeriesPlotWidget(TVPlotWidget, TimeSeriesPlotHelperMixin):
             self.secondary_vb.autoRange()
 
         # loop through other linked views
-        if self.plot_linker.active:
+        if self.linker.enabled:
             for w in self.plot_window.find_plot_widgets(self):
                 if w is self:
                     continue
-                if w.plot_linker.active:
+                if w.linker.enabled:
                     w.as_datetime.setChecked(checked)

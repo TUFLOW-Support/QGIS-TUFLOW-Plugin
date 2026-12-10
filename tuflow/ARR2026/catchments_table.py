@@ -20,7 +20,7 @@ from ..compatibility_routines import (
 )
 from ..toc.toc import findAllVectorLyrsWithGroups, tuflowqgis_find_layer
 from .arr_shared_functionality import (
-    is_polygon_layer, populate_feature_combobox, populate_layer_combobox, _LAYER_ID_ROLE,
+    is_polygon_or_point_layer, populate_feature_combobox, populate_layer_combobox, _LAYER_ID_ROLE,
 )
 
 # Column indices
@@ -36,7 +36,7 @@ CATCHMENT_METHOD_LAT_LONG = 1
 CATCHMENT_METHOD_OPTIONS = ['GIS Layer', 'Latitude/Longitude']
 
 class LayerFeatureWidget(QWidget):
-    """A "GIS layer" + "feature" combobox pair, used for GIS catchment boundary features.
+    """A "GIS layer" + "feature" combobox pair, used for GIS catchment boundary/centroid features.
 
     The "layer" combobox lists every vector layer in the current QGIS project matching
     ``is_valid_layer`` (grouped/labelled to match the layer tree, via
@@ -136,13 +136,13 @@ class LatLongWidget(QWidget):
 
 
 class CatchmentLocationCell(QStackedWidget):
-    """A row's "Catchment Location" cell - either a :class:`LayerFeatureWidget` (polygon
+    """A row's "Catchment Location" cell - either a :class:`LayerFeatureWidget` (polygon/point
     layers) or a :class:`LatLongWidget`, switched via that row's "Catchment Method" combobox
     (see :data:`CATCHMENT_METHOD_GIS`/:data:`CATCHMENT_METHOD_LAT_LONG`)."""
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
-        self.gis_widget = LayerFeatureWidget(is_polygon_layer)
+        self.gis_widget = LayerFeatureWidget(is_polygon_or_point_layer)
         self.latlong_widget = LatLongWidget()
         self.addWidget(self.gis_widget)      # index CATCHMENT_METHOD_GIS
         self.addWidget(self.latlong_widget)  # index CATCHMENT_METHOD_LAT_LONG
@@ -241,7 +241,9 @@ class CatchmentsTable(QTableWidget):
 
     def catchment_location(self, row: int) -> dict:
         """Returns ``row``'s "Catchment Location" as either:
-            - ``{"method": "gis", "layer": QgsVectorLayer|None, "feature_id": int|None}``, or
+            - ``{"method": "gis", "layer": QgsVectorLayer|None, "feature_id": int|None}`` (the
+              selected layer/feature may be a polygon catchment boundary or a point catchment
+              centroid - see ``generate_pytuflow_json.GenerateARRjson._build_catchment_site_dict``), or
             - ``{"method": "latlong", "latitude": float, "longitude": float}``.
         """
 

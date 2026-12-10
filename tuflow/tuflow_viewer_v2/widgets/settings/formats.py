@@ -6,12 +6,8 @@ from qgis.gui import QgsCollapsibleGroupBox
 from ...tvinstance import get_viewer_instance
 from ...fmt_importer import get_available_classes
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ....compatibility_routines import (QT_ITEM_FLAG_ITEM_IS_USER_CHECKABLE, QT_ITEM_FLAG_ITEM_IS_ENABLED,
-                                            QT_CHECKED, QT_UNCHECKED)
-else:
-    from tuflow.compatibility_routines import (QT_ITEM_FLAG_ITEM_IS_USER_CHECKABLE, QT_ITEM_FLAG_ITEM_IS_ENABLED,
-                                               QT_CHECKED, QT_UNCHECKED)
+from tuflow.compatibility_routines import (QT_ITEM_FLAG_ITEM_IS_USER_CHECKABLE, QT_ITEM_FLAG_ITEM_IS_ENABLED,
+                                           QT_CHECKED, QT_UNCHECKED)
 
 
 class Formats:
@@ -42,8 +38,8 @@ class Formats:
             self.linked_formats_table.setColumnWidth(0, 200)
         self.linked_formats_table.horizontalHeader().geometriesChanged.connect(self.linked_formats_table_header_changed)
         formats = []
-        for name in sorted(get_viewer_instance().output_handlers):
-            hnd = get_viewer_instance().output_handlers[name]
+        for name in sorted(get_viewer_instance().registry.handlers):
+            hnd = get_viewer_instance().registry.handlers[name]
             if hnd.DRIVER_NAME in formats:
                 continue
             formats.append(hnd.DRIVER_NAME)

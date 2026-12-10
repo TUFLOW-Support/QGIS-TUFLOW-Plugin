@@ -9,7 +9,7 @@ from qgis.utils import iface
 
 from ..tvinstance import get_viewer_instance
 
-from ...compatibility_routines import QT_KEY_ESCAPE, QT_KEY_F1, QT_KEY_MODIFIER_SHIFT
+from tuflow.compatibility_routines import QT_KEY_ESCAPE, QT_KEY_F1, QT_KEY_MODIFIER_SHIFT
 
 if typing.TYPE_CHECKING:
     from ..widgets.tv_plot_widget.base_plot_widget import TVPlotWidget

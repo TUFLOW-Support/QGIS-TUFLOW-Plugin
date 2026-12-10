@@ -1,16 +1,14 @@
 import numpy as np
 
-from qgis.PyQt.QtCore import QPointF, pyqtSignal, Qt, QSettings
+from qgis.PyQt.QtCore import QPointF, QRectF, pyqtSignal, Qt
 
 from .tuflow_viewer_curve import TuflowViewerCurve
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from .....pyqtgraph import ScatterPlotItem, mkPen, mkBrush
-else:
-    from tuflow.pyqtgraph import ScatterPlotItem, mkPen, mkBrush
+from tuflow.pyqtgraph import ScatterPlotItem, mkPen, mkBrush
 
 
 class HoverableBaseClass(TuflowViewerCurve):
+    SNAP_RADIUS_PX = 8
     sigHoverEvent = pyqtSignal(QPointF, str)
 
     def __init__(self, *args, **kwargs):
@@ -61,6 +59,13 @@ class HoverableBaseClass(TuflowViewerCurve):
             self.active_channel_curve = None
             self.is_cursor_over_curve = None
 
+    def _snap_rect(self, pos: QPointF) -> QRectF:
+        """Rect around the cursor, in local coordinates, used to find the points to snap to."""
+        px, py = self.hoverItem.pixelVectors()
+        dx = px.length() * self.SNAP_RADIUS_PX if px is not None else 0.0
+        dy = py.length() * self.SNAP_RADIUS_PX if py is not None else 0.0
+        return QRectF(pos.x() - dx, pos.y() - dy, 2 * dx, 2 * dy)
+
     def hoverEvent(self, ev, channel_curve = None):
         self.hover_dist = 9e29
         self.hoverItem_mask[:] = False
@@ -75,7 +80,7 @@ class HoverableBaseClass(TuflowViewerCurve):
 
         if self.hoverable:
             self.hoverItem.data['visible'] = True
-            a = self.hoverItem._maskAt(ev.pos())
+            a = self.hoverItem._maskAt(self._snap_rect(ev.pos()))
             node_ids = self.node_ids[a] if self.node_ids.size else None
             pnts = [(i, QPointF(x._data['x'], x._data['y'])) for i, x in enumerate(self.hoverItem.points()[a])]
 

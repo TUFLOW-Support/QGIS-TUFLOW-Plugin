@@ -4,18 +4,14 @@ import shutil
 from pathlib import Path
 
 from qgis.core import (QgsMeshLayer, QgsProject, Qgis, QgsMeshDatasetIndex)
-from qgis.PyQt.QtCore import QSettings, QDateTime, QDate, QTime, QTimeZone, QTimer
+from qgis.PyQt.QtCore import QDateTime, QDate, QTime, QTimeZone, QTimer
 
 from .mesh_mixin import MeshMixin
 from .qgis_mesh_api_mixin import QgisMeshAPIMixin
 from .pyxmdf import PyXMDF
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import XMDF as XMDFBase, Output, Mesh
-    from ...pt.pytuflow._outputs.helpers.super_file import SuperFile
-else:  # when running tests outside of QGIS environment
-    from tuflow.pt.pytuflow import XMDF as XMDFBase, Output, Mesh
-    from tuflow.pt.pytuflow._outputs.helpers.super_file import SuperFile
+from tuflow.pt.pytuflow import XMDF as XMDFBase, Output, Mesh
+from tuflow.pt.pytuflow._outputs.helpers.super_file import SuperFile
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
@@ -28,6 +24,12 @@ class XMDF(XMDFBase, MeshMixin, QgisMeshAPIMixin):
 
     DRIVER_NAME = 'XMDF'
     LAYER_TYPE = 'Surface'
+    SUPPORTS_FLUX = True
+
+    @property
+    def SUPPORTS_PROGRESS(self) -> bool:
+        """pytuflow progress callbacks are only supported by the python driver."""
+        return getattr(getattr(self, '_driver', None), 'DRIVER_SOURCE', '') == 'python'
 
     def __init__(self, fpath: Path | str, twodm: Path | str = None, layer: QgsMeshLayer = None):
         if Path(fpath).suffix.lower() == '.sup':
@@ -39,6 +41,11 @@ class XMDF(XMDFBase, MeshMixin, QgisMeshAPIMixin):
 
         if not self.twodm.exists():
             raise FileNotFoundError(f'2dm file does not exist: {self.twodm}')
+
+        # if loading from a project, the layer is already available and loaded
+        # in situations where the layer is provided, then we don't want to override
+        # certain properties, like the reference time
+        layer_provided = layer is not None
 
         Mesh.__init__(self, self.twodm)
         self.fpath = Path(fpath)
@@ -55,6 +62,7 @@ class XMDF(XMDFBase, MeshMixin, QgisMeshAPIMixin):
                     raise RuntimeError(f'Failed to load xmdf results onto 2dm. Check validity of 2dm and xmdf (e.g. they are not empty): {self._driver.fpath}')
 
         self._init_viewer_output_mixin(self.name)
+        self._layer_provided = layer_provided
         self.copied_files = self._driver.copied_files
 
         self._layer = self._driver.lyr
@@ -160,7 +168,6 @@ class XMDF(XMDFBase, MeshMixin, QgisMeshAPIMixin):
         QTimer.singleShot(300, lambda: self._set_data_source_delayed(new_fpath))
 
     def _set_data_source_delayed(self, new_fpath: str):
-        from ..tvinstance import get_viewer_instance
 
         logger.info('Loading copied XMDF results')
         v1_1_driver = self._driver.DRIVER_SOURCE == 'python'
@@ -185,7 +192,7 @@ class XMDF(XMDFBase, MeshMixin, QgisMeshAPIMixin):
             Path(old_src).unlink()
             shutil.rmtree(Path(old_src).parent, ignore_errors=True)
             logger.info('Deleted previously copied file: {}'.format(old_src))
-        except Exception:
+        except OSError:
             logger.info('Original copied file is locked, cannot remove: {}'.format(old_src))
 
         for extra in self._layer.dataProvider().extraDatasets():
@@ -195,4 +202,4 @@ class XMDF(XMDFBase, MeshMixin, QgisMeshAPIMixin):
 
         self.init_temporal_properties()
         self._init_styling(self._map_layers, self._lyr2resultstyle)
-        get_viewer_instance().configure_temporal_controller()
+        self.services.configure_temporal_controller()

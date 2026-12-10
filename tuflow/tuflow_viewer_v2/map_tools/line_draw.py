@@ -7,8 +7,9 @@ from qgis.PyQt.QtCore import pyqtSignal
 from qgis.PyQt.QtGui import QColor, QMouseEvent
 
 from .draw_tool import DrawTool
+from ..enums import SelectionType
 
-from ...compatibility_routines import QT_CURSOR_CROSS, QT_LEFT_BUTTON, QT_RIGHT_BUTTON, QT_KEY_MODIFIER_CONTROL
+from tuflow.compatibility_routines import QT_CURSOR_CROSS, QT_LEFT_BUTTON, QT_RIGHT_BUTTON, QT_KEY_MODIFIER_CONTROL
 
 if typing.TYPE_CHECKING:
     from ..widgets.tv_plot_widget.base_plot_widget import TVPlotWidget
@@ -64,7 +65,25 @@ class LineDraw(DrawTool):
         self.cursor_override_count = 1
         super().start()
 
+    def discard_incomplete_line(self):
+        """Remove an in-progress new line with fewer than 2 points as it is not a valid line."""
+        if self.active_line is None or len(self.active_points) >= 2 or not self.new:
+            return
+        try:
+            self.plot_widget.release_colour(self.active_line.fillColor().name(), SelectionType.DRAWN)
+        except RuntimeError as e:
+            logger.debug(f'Error occurred: {e}')
+        for item in [self.active_line] + self.active_markers:
+            try:
+                self.canvas.scene().removeItem(item)
+            except RuntimeError as e:
+                logger.debug(f'Error occurred: {e}')
+        self.active_line = None
+        self.active_points.clear()
+        self.active_markers.clear()
+
     def finish(self):
+        self.discard_incomplete_line()
         if self.cursor_override_count > 0:
             for _ in range(self.cursor_override_count):
                 QgsApplication.restoreOverrideCursor()
@@ -72,6 +91,7 @@ class LineDraw(DrawTool):
         super().finish()
 
     def complete_line(self):
+        self.discard_incomplete_line()
         if self.active_line is not None:
             self.active_line.setToGeometry(QgsGeometry.fromPolylineXY(self.active_points), None)
             self.lines[self.active_line] = self.active_markers
@@ -81,6 +101,7 @@ class LineDraw(DrawTool):
             self.active_markers.clear()
 
     def clear(self, idx: int = -1):
+        self.discard_incomplete_line()
         if idx > -1:
             line = list(self.lines.keys())[idx]
             self.remove(map_item=line)
@@ -95,13 +116,13 @@ class LineDraw(DrawTool):
             try:
                 self.canvas.scene().removeItem(map_item)
                 logger.debug(f'Line removed: {map_item.fillColor().name()}')
-            except Exception as e:
+            except RuntimeError as e:
                 logger.debug(f'Error occurred: {e}')
             for m in markers:
                 try:
                     self.canvas.scene().removeItem(m)
-                    logger.debug(f'Line marker removed: {map_item.color().name()}')
-                except Exception as e:
+                    logger.debug(f'Line marker removed: {map_item.fillColor().name()}')
+                except RuntimeError as e:
                     logger.debug(f'Error occurred: {e}')
             return
         self.clear(idx)
@@ -144,20 +165,20 @@ class LineDraw(DrawTool):
         if e.button() == QT_LEFT_BUTTON:
             point = self.canvas.getCoordinateTransform().toMapCoordinates(e.pos())
             if e.modifiers() & QT_KEY_MODIFIER_CONTROL:
-                if self.plot_widget.draw_menu_editable_action():
-                    self.active_line = self.plot_widget.draw_menu_editable_action().map_item
+                if self.plot_widget.drawing.editable_action():
+                    self.active_line = self.plot_widget.drawing.editable_action().map_item
                     self.new = False
                 if self.active_line:
                     self.active_line.reset()
                     for m in self.active_markers:
                         try:
                             self.canvas.scene().removeItem(m)
-                        except Exception as e:
+                        except RuntimeError as e:
                             logger.debug(f'Error occurred: {e}')
                     for m in self.lines.pop(self.active_line, []):
                         try:
                             self.canvas.scene().removeItem(m)
-                        except Exception as e:
+                        except RuntimeError as e:
                             logger.debug(f'Error occurred: {e}')
                     self.active_points.clear()
                     self.active_markers.clear()

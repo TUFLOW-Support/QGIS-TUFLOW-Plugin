@@ -49,6 +49,7 @@ def load_theme(theme_name: str) -> TuflowViewerTheme:
         style_data = f.read()
 
     style_data = style_data.replace('@theme_path', qgis_theme_path)
+    style_data = style_data.replace('@icons_path', (theme_path / 'icons').as_posix())
     with variables_file.open() as f:
         for line in f:
             if line.startswith('@'):

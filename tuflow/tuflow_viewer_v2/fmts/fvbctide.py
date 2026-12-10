@@ -1,17 +1,14 @@
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QSettings
 from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox
 from qgis.core import QgsVectorLayer, QgsFeature, QgsGeometry, QgsPointXY
 
 from .fmts import TimeSeriesMixin
+from .tvoutput import FeatureLocation
+from ..enums import Domain
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import FVBCTide as FVBCTideBase, TuflowPath
-    from ...compatibility_routines import QT_MESSAGE_BOX_YES
-else:  # when running tests outside of QGIS environment
-    from tuflow.pt.pytuflow import FVBCTide as FVBCTideBase, TuflowPath
-    from tuflow.compatibility_routines import QT_MESSAGE_BOX_YES
+from tuflow.pt.pytuflow import FVBCTide as FVBCTideBase, TuflowPath
+from tuflow.compatibility_routines import QT_MESSAGE_BOX_YES
 
 try:
     from netCDF4 import Dataset
@@ -26,6 +23,9 @@ class FVBCTide(FVBCTideBase, TimeSeriesMixin):
     DRIVER_NAME = 'FV BC Tide'
     LAYER_TYPE = 'FVBCTide'
     AUTO_LOAD_METHOD = 'ContextMenu'
+
+    def selection_location(self, feature: QgsFeature, layer_name: str) -> FeatureLocation:
+        return (feature['ID'] if isinstance(feature['ID'], str) else ''), Domain.FV_BC_TIDE, ''
 
     def __init__(self,
                  nc_fpath: str | Path = '',
@@ -56,7 +56,7 @@ class FVBCTide(FVBCTideBase, TimeSeriesMixin):
         try:
             nc = Dataset(nc_fpath, 'r')
             has_local_time = 'local_time' in nc.variables
-        except Exception:
+        except OSError:
             has_local_time = False
         finally:
             if nc:
@@ -90,6 +90,25 @@ class FVBCTide(FVBCTideBase, TimeSeriesMixin):
     @staticmethod
     def format_compatible(fpath: Path | str) -> bool:
         return FVBCTideBase._looks_like_this(Path(fpath))
+
+    def data_types(self, filter_by: str | None = None) -> list[str]:
+        if filter_by is None:
+            return super().data_types()
+        filter_by = str(filter_by)
+        filter_ = filter_by.split('/')
+        if 'section' in filter_ and 'point' in filter_:
+            return []
+        if 'timeseries' in filter_ and 'line' in filter_:
+            return []
+        filter_by_adj = []
+        if '3d' in filter_:
+            return []
+        for f in filter_:
+            if f == 'fvbctide':
+                continue
+            filter_by_adj.append(f)
+        filter_by_adj = '/'.join(filter_by_adj) if filter_by_adj else None
+        return super().data_types(filter_by_adj)
 
     def _create_point_layer(self, node_string: QgsVectorLayer) -> QgsVectorLayer:
         uri = f'point?crs={node_string.crs().authid()}&field=ID:string&field=Ch:real&field=Type:string&field=Source:string'

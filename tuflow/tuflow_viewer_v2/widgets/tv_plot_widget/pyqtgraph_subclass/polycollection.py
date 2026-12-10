@@ -4,7 +4,7 @@ import numpy as np
 try:
     import pandas as pd
 except ImportError:
-    from .....pt.pytuflow._outputs.pymesh.stubs import pandas as pd
+    from tuflow.pt.pytuflow._outputs.pymesh.stubs import pandas as pd
 
 from qgis.PyQt.QtCore import QPointF, QRectF, QSettings
 from qgis.PyQt.QtWidgets import QGraphicsObject, QStyleOptionGraphicsItem, QWidget
@@ -13,7 +13,7 @@ from qgis.PyQt.QtGui import QPainter, QLinearGradient, QColor, QPolygonF
 from .polygon import Polygons, Polygon
 
 if typing.TYPE_CHECKING:
-    from ..plotsourceitem import PlotSourceItem
+    from ....plotting.plotsourceitem import PlotSourceItem
 
 
 SPECTRAL_R = [(43, 131, 186), (171, 221, 164), (255, 255, 191), (253, 174, 97), (215, 25, 28)]

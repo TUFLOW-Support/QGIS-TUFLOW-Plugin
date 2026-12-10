@@ -391,30 +391,9 @@ class Ui_arr2026(object):
 "}")
         self.aep_checkbox_select_all.setObjectName("aep_checkbox_select_all")
         self.verticalLayout_22.addWidget(self.aep_checkbox_select_all)
-        self.aep_checkbox_1_in_2000 = QtWidgets.QCheckBox(parent=self.aep_selection_block)
-        self.aep_checkbox_1_in_2000.setStyleSheet("QCheckBox {\n"
-"    padding: 1px;\n"
-"}")
-        self.aep_checkbox_1_in_2000.setObjectName("aep_checkbox_1_in_2000")
-        self.verticalLayout_22.addWidget(self.aep_checkbox_1_in_2000)
-        self.aep_checkbox_1_in_1000 = QtWidgets.QCheckBox(parent=self.aep_selection_block)
-        self.aep_checkbox_1_in_1000.setStyleSheet("QCheckBox {\n"
-"    padding: 1px;\n"
-"}")
-        self.aep_checkbox_1_in_1000.setObjectName("aep_checkbox_1_in_1000")
-        self.verticalLayout_22.addWidget(self.aep_checkbox_1_in_1000)
-        self.aep_checkbox_1_in_500 = QtWidgets.QCheckBox(parent=self.aep_selection_block)
-        self.aep_checkbox_1_in_500.setStyleSheet("QCheckBox {\n"
-"    padding: 1px;\n"
-"}")
-        self.aep_checkbox_1_in_500.setObjectName("aep_checkbox_1_in_500")
-        self.verticalLayout_22.addWidget(self.aep_checkbox_1_in_500)
-        self.aep_checkbox_1_in_200 = QtWidgets.QCheckBox(parent=self.aep_selection_block)
-        self.aep_checkbox_1_in_200.setStyleSheet("QCheckBox {\n"
-"    padding: 1px;\n"
-"}")
-        self.aep_checkbox_1_in_200.setObjectName("aep_checkbox_1_in_200")
-        self.verticalLayout_22.addWidget(self.aep_checkbox_1_in_200)
+        self.aep_standard_label = QtWidgets.QLabel(parent=self.aep_selection_block)
+        self.aep_standard_label.setObjectName("aep_standard_label")
+        self.verticalLayout_22.addWidget(self.aep_standard_label)
         self.aep_checkbox_1 = QtWidgets.QCheckBox(parent=self.aep_selection_block)
         self.aep_checkbox_1.setStyleSheet("QCheckBox {\n"
 "    padding: 1px;\n"
@@ -457,6 +436,66 @@ class Ui_arr2026(object):
 "}")
         self.aep_checkbox_63_2.setObjectName("aep_checkbox_63_2")
         self.verticalLayout_22.addWidget(self.aep_checkbox_63_2)
+        self.aep_rare_label = QtWidgets.QLabel(parent=self.aep_selection_block)
+        self.aep_rare_label.setObjectName("aep_rare_label")
+        self.verticalLayout_22.addWidget(self.aep_rare_label)
+        self.aep_checkbox_1_in_200 = QtWidgets.QCheckBox(parent=self.aep_selection_block)
+        self.aep_checkbox_1_in_200.setStyleSheet("QCheckBox {\n"
+"    padding: 1px;\n"
+"}")
+        self.aep_checkbox_1_in_200.setObjectName("aep_checkbox_1_in_200")
+        self.verticalLayout_22.addWidget(self.aep_checkbox_1_in_200)
+        self.aep_checkbox_1_in_500 = QtWidgets.QCheckBox(parent=self.aep_selection_block)
+        self.aep_checkbox_1_in_500.setStyleSheet("QCheckBox {\n"
+"    padding: 1px;\n"
+"}")
+        self.aep_checkbox_1_in_500.setObjectName("aep_checkbox_1_in_500")
+        self.verticalLayout_22.addWidget(self.aep_checkbox_1_in_500)
+        self.aep_checkbox_1_in_1000 = QtWidgets.QCheckBox(parent=self.aep_selection_block)
+        self.aep_checkbox_1_in_1000.setStyleSheet("QCheckBox {\n"
+"    padding: 1px;\n"
+"}")
+        self.aep_checkbox_1_in_1000.setObjectName("aep_checkbox_1_in_1000")
+        self.verticalLayout_22.addWidget(self.aep_checkbox_1_in_1000)
+        self.aep_checkbox_1_in_2000 = QtWidgets.QCheckBox(parent=self.aep_selection_block)
+        self.aep_checkbox_1_in_2000.setStyleSheet("QCheckBox {\n"
+"    padding: 1px;\n"
+"}")
+        self.aep_checkbox_1_in_2000.setObjectName("aep_checkbox_1_in_2000")
+        self.verticalLayout_22.addWidget(self.aep_checkbox_1_in_2000)
+        self.aep_frequent_label = QtWidgets.QLabel(parent=self.aep_selection_block)
+        self.aep_frequent_label.setObjectName("aep_frequent_label")
+        self.verticalLayout_22.addWidget(self.aep_frequent_label)
+        self.aep_checkbox_2ey = QtWidgets.QCheckBox(parent=self.aep_selection_block)
+        self.aep_checkbox_2ey.setStyleSheet("QCheckBox {\n"
+"    padding: 1px;\n"
+"}")
+        self.aep_checkbox_2ey.setObjectName("aep_checkbox_2ey")
+        self.verticalLayout_22.addWidget(self.aep_checkbox_2ey)
+        self.aep_checkbox_3ey = QtWidgets.QCheckBox(parent=self.aep_selection_block)
+        self.aep_checkbox_3ey.setStyleSheet("QCheckBox {\n"
+"    padding: 1px;\n"
+"}")
+        self.aep_checkbox_3ey.setObjectName("aep_checkbox_3ey")
+        self.verticalLayout_22.addWidget(self.aep_checkbox_3ey)
+        self.aep_checkbox_4ey = QtWidgets.QCheckBox(parent=self.aep_selection_block)
+        self.aep_checkbox_4ey.setStyleSheet("QCheckBox {\n"
+"    padding: 1px;\n"
+"}")
+        self.aep_checkbox_4ey.setObjectName("aep_checkbox_4ey")
+        self.verticalLayout_22.addWidget(self.aep_checkbox_4ey)
+        self.aep_checkbox_6ey = QtWidgets.QCheckBox(parent=self.aep_selection_block)
+        self.aep_checkbox_6ey.setStyleSheet("QCheckBox {\n"
+"    padding: 1px;\n"
+"}")
+        self.aep_checkbox_6ey.setObjectName("aep_checkbox_6ey")
+        self.verticalLayout_22.addWidget(self.aep_checkbox_6ey)
+        self.aep_checkbox_12ey = QtWidgets.QCheckBox(parent=self.aep_selection_block)
+        self.aep_checkbox_12ey.setStyleSheet("QCheckBox {\n"
+"    padding: 1px;\n"
+"}")
+        self.aep_checkbox_12ey.setObjectName("aep_checkbox_12ey")
+        self.verticalLayout_22.addWidget(self.aep_checkbox_12ey)
         spacerItem6 = QtWidgets.QSpacerItem(20, 40, QT_SIZE_POLICY_MINIMUM, QT_SIZE_POLICY_EXPANDING)
         self.verticalLayout_22.addItem(spacerItem6)
         self.gridLayout_9.addWidget(self.aep_selection_block, 20, 0, 1, 1)
@@ -1438,12 +1477,9 @@ class Ui_arr2026(object):
         self.dur_checkbox_168hr.setText(_translate("DockWidget", "168 hr"))
         self.req_set_ifd_label.setText(_translate("DockWidget", "Intensity Frequency Duration (IFD):"))
         self.output_location_label.setText(_translate("DockWidget", "Output location:"))
-        self.aep_selection_block.setTitle(_translate("DockWidget", "AEP\'s"))
+        self.aep_selection_block.setTitle(_translate("DockWidget", "AEPs"))
         self.aep_checkbox_select_all.setText(_translate("DockWidget", "Select all"))
-        self.aep_checkbox_1_in_2000.setText(_translate("DockWidget", "1 in 2000"))
-        self.aep_checkbox_1_in_1000.setText(_translate("DockWidget", "1 in 1000"))
-        self.aep_checkbox_1_in_500.setText(_translate("DockWidget", "1 in 500"))
-        self.aep_checkbox_1_in_200.setText(_translate("DockWidget", "1 in 200"))
+        self.aep_standard_label.setText(_translate("DockWidget", "Standard AEPs:"))
         self.aep_checkbox_1.setText(_translate("DockWidget", "1%"))
         self.aep_checkbox_2.setText(_translate("DockWidget", "2%"))
         self.aep_checkbox_5.setText(_translate("DockWidget", "5%"))
@@ -1451,6 +1487,17 @@ class Ui_arr2026(object):
         self.aep_checkbox_20.setText(_translate("DockWidget", "20%"))
         self.aep_checkbox_50.setText(_translate("DockWidget", "50%"))
         self.aep_checkbox_63_2.setText(_translate("DockWidget", "63.2%"))
+        self.aep_rare_label.setText(_translate("DockWidget", "Rare AEPs:"))
+        self.aep_checkbox_1_in_200.setText(_translate("DockWidget", "1 in 200"))
+        self.aep_checkbox_1_in_500.setText(_translate("DockWidget", "1 in 500"))
+        self.aep_checkbox_1_in_1000.setText(_translate("DockWidget", "1 in 1000"))
+        self.aep_checkbox_1_in_2000.setText(_translate("DockWidget", "1 in 2000"))
+        self.aep_frequent_label.setText(_translate("DockWidget", "Frequent AEPs:"))
+        self.aep_checkbox_2ey.setText(_translate("DockWidget", "2EY"))
+        self.aep_checkbox_3ey.setText(_translate("DockWidget", "3EY"))
+        self.aep_checkbox_4ey.setText(_translate("DockWidget", "4EY"))
+        self.aep_checkbox_6ey.setText(_translate("DockWidget", "6EY"))
+        self.aep_checkbox_12ey.setText(_translate("DockWidget", "12EY"))
         self.ifd_baseline_year_label.setToolTip(_translate("DockWidget", "Intensity frequency duration baseline year"))
         self.ifd_baseline_year_label.setText(_translate("DockWidget", "IFD baseline year:"))
         self.ifd_baseline_year_combobox.setItemText(0, _translate("DockWidget", "2030 (default)"))

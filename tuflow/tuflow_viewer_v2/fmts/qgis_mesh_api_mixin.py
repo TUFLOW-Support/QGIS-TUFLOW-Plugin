@@ -23,7 +23,7 @@ class QgisMeshAPIMixin:
             yield i
 
     def group_index_from_name(self, data_type: str, source: str = 'layer', type_: str = '') -> int:
-        from ...pt.pytuflow import MapOutput
+        from tuflow.pt.pytuflow import MapOutput
         source = self._driver.lyr if source == 'layer' else self._driver.lyr.dataProvider()
         data_type = MapOutput._get_standard_data_type_name(data_type)
         for i in self.data_groups(source):

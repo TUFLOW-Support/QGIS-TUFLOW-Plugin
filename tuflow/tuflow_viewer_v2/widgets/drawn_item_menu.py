@@ -1,15 +1,12 @@
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QMenu
-from qgis.PyQt.QtCore import pyqtSignal, QSettings
+from qgis.PyQt.QtCore import pyqtSignal
 
-from qgis.gui import QgsMapCanvasItem
+from qgis.gui import QgsMapCanvasItem, QgsRubberBand
 
 from .drawn_item_action import DrawnItemAction
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...compatibility_routines import is_qt6
-else:
-    from tuflow.compatibility_routines import is_qt6
+from tuflow.compatibility_routines import is_qt6
 
 if is_qt6:
     from qgis.PyQt.QtGui import QAction
@@ -38,10 +35,17 @@ class DrawnItemMenu(QMenu):
                 self.removeAction(action)
         self.cleared.emit()
 
-    def drawn_item_actions(self) -> list[DrawnItemAction]:
+    @staticmethod
+    def _geom_of(action: DrawnItemAction) -> str:
+        return 'line' if isinstance(action.map_item, QgsRubberBand) else 'marker'
+
+    def drawn_item_actions(self, geom: str | None = None) -> list[DrawnItemAction]:
+        """The drawn item actions, optionally only those of the geometry type ('marker' or 'line')."""
         actions = []
         for action in self.actions():
             if not isinstance(action, DrawnItemAction):
+                continue
+            if geom is not None and self._geom_of(action) != geom:
                 continue
             actions.append(action)
         return actions
@@ -49,8 +53,8 @@ class DrawnItemMenu(QMenu):
     def count(self) -> int:
         return max(len(self.actions()) - 2, 0)
 
-    def editable_action(self) -> DrawnItemAction | None:
-        for action in self.drawn_item_actions():
+    def editable_action(self, geom: str | None = None) -> DrawnItemAction | None:
+        for action in self.drawn_item_actions(geom):
             if action.isEditActive():
                 return action
         return None
@@ -80,14 +84,16 @@ class DrawnItemMenu(QMenu):
         self.action_removed.emit(action)
 
     def on_edit_item_changed(self, action: DrawnItemAction):
+        # one item per geometry type can be edited at a time
+        geom = self._geom_of(action)
         if action.isEditActive():
-            for action0 in self.drawn_item_actions():
+            for action0 in self.drawn_item_actions(geom):
                 if action0 != action:
                     action0.setEditActive(False)
         elif action in self.drawn_item_actions():
             action.setEditActive(True)
-        elif self.count():
-            self.drawn_item_actions()[-1].setEditActive(True)
+        elif self.drawn_item_actions(geom):
+            self.drawn_item_actions(geom)[-1].setEditActive(True)
 
     def on_item_toggled(self, checked: bool):
         self.action_toggled.emit(self.sender(), checked)

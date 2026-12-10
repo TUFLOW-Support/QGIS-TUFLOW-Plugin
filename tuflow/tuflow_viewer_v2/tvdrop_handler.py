@@ -4,7 +4,7 @@ from qgis.core import QgsMimeDataUtils
 from qgis.gui import QgsCustomDropHandler
 from qgis.PyQt.QtCore import QTimer
 
-from ..pt.pytuflow.results import ResultTypeError
+from tuflow.pt.pytuflow.results import ResultTypeError
 from .tvinstance import get_viewer_instance
 from .fmts import DAT, DATCrossSections
 from .tvdeveloper_tools import Profiler
@@ -20,14 +20,14 @@ class TuflowViewerDropHandler(QgsCustomDropHandler):
 
     def handleFileDrop(self, file: str) -> bool:
         tv = get_viewer_instance()
-        driver = tv.get_driver_from_file(file, auto_load_method='DragDrop')
+        driver = tv.registry.get_driver_from_file(file, auto_load_method='DragDrop')
         profiler = Profiler()
         if driver:
             try:
                 if driver.DRIVER_NAME == 'SMS DAT':  # special treatment for dat files since they can combine
                     twodm = DAT.find_2dm(file)
                     name = twodm.stem
-                    for output in tv.outputs(name):
+                    for output in tv.registry.outputs(name):
                         if hasattr(output, 'twodm') and output.twodm == twodm and hasattr(output, '_dats') and file not in output._dats:
                             output.add_dataset(file)
                             tv.outputs_changed.emit(output)
@@ -39,17 +39,17 @@ class TuflowViewerDropHandler(QgsCustomDropHandler):
                     profiler.report()
                     if not output._loaded:  # dialog cancelled
                         return True
-                    tv.load_output(output)
+                    tv.loader.load_output(output)
                     if output.dat is not None:  # load cross-sections if user has provided a dat file
                         output_dat = DATCrossSections(output.dat.fpath, output.dat, output.gxy)
-                        tv.load_output(output_dat)
+                        tv.loader.load_output(output_dat)
                     return True
                 profiler('load output')
                 output = driver(file)
                 profiler('load output')
                 profiler.report()
                 logger.debug('Successfully loaded output.')
-                tv.load_output(output)
+                tv.loader.load_output(output)
                 return True
             except FileNotFoundError:
                 logger.error(f'File not found: {file}')  # should not get here since the file was drag/dropped
@@ -58,7 +58,7 @@ class TuflowViewerDropHandler(QgsCustomDropHandler):
             except ResultTypeError:
                 logger.error(f'Failed to load file using {driver.__name__}: {file}')
             except Exception as e:
-                logger.error(f'Unexpected error: {e}')
+                logger.error(f'Unexpected error: {e}', exc_info=True)
 
         if Path(file).suffix.lower() == '.nc':
             if tv.settings.enabled_fmts.get('NetCDF Mesh', False):
@@ -87,7 +87,7 @@ class TuflowViewerDropHandler(QgsCustomDropHandler):
             for uri in uris:
                 logger.debug(f'Checking if mime data is a file that can be loaded: {uri.uri}')
                 tv = get_viewer_instance()
-                driver = tv.get_driver_from_file(uri.uri, auto_load_method='DragDrop')
+                driver = tv.registry.get_driver_from_file(uri.uri, auto_load_method='DragDrop')
                 if driver:
                     files.append(uri.uri)
                     logger.debug(f'Mime data is a file that can be loaded')

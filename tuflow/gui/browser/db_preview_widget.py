@@ -11,9 +11,10 @@ from . import pytuflow, PandasTableModel, ToolButtonDelegate
 from ...pyqtgraph import PlotWidget, mkPen, PlotCurveItem, DateAxisItem, AxisItem
 from ...tuflow_viewer_v2.widgets.tv_plot_widget.pyqtgraph_subclass.hoverable_curve_item import HoverableCurveItem
 from ...tuflow_viewer_v2.widgets.tv_plot_widget.pyqtgraph_subclass.custom_view_box import CustomViewBox
-from ...tuflow_viewer_v2.widgets.tv_plot_widget.plotsourceitem import PlotSourceItem
+from ...tuflow_viewer_v2.plotting.plot_item_key import PlotItemKey
+from ...tuflow_viewer_v2.plotting.plotsourceitem import PlotSourceItem
 from ...tuflow_viewer_v2.widgets.tv_plot_widget.base_plot_widget import TVPlotWidget
-from ...tuflow_viewer_v2.widgets.tv_plot_widget.mixins.plot_helper_mixin import PlotHelperMixin
+from ...tuflow_viewer_v2.widgets.tv_plot_widget.plot_data.base import plot_tooltip
 
 
 class TableView(QtWidgets.QTableView):
@@ -54,7 +55,7 @@ class TableView(QtWidgets.QTableView):
             clipboard.setText(data_str)
 
 
-class PreviewPlotWidget(TVPlotWidget, PlotHelperMixin):
+class PreviewPlotWidget(TVPlotWidget):
     PLOT_TYPE = 'PreviewPlot'
 
     def __init__(self, parent=None):
@@ -243,7 +244,8 @@ class DatabasePreviewWidget(QtWidgets.QDialog):
 
         # setup - mostly unimportant, the class is from TUFLOW Viewer
         src_item = PlotSourceItem(
-            name, 'curve', self.db.fpath.name, data.columns[0].replace(':', ''), name, 'database',
+            PlotItemKey.create('curve', self.db.fpath.name, 'database', data.columns[0].replace(':', ''), name),
+            'curve', self.db.fpath.name, data.columns[0].replace(':', ''), name, 'database',
             [], False, '#4181e8', 'selection', True, None
         )
         if is_datetime:
@@ -252,7 +254,7 @@ class DatabasePreviewWidget(QtWidgets.QDialog):
             src_item.xdata = data.index.values
         src_item.xaxis_name = data.index.name
         src_item.use_label_in_tooltip = False
-        src_item.tooltip = PlotHelperMixin.tooltip
+        src_item.tooltip = plot_tooltip
 
         colours = plt.rcParams['axes.prop_cycle'].by_key()['color']
 

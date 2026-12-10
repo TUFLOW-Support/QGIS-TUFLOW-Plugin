@@ -1,23 +1,19 @@
 import typing
 
 import numpy as np
-from qgis.PyQt.QtCore import QSettings, pyqtSignal, QPointF, QRectF, QMarginsF
+from qgis.PyQt.QtCore import pyqtSignal, QPointF, QRectF, QMarginsF
 from qgis.PyQt.QtWidgets import QGraphicsObject, QStyleOptionGraphicsItem, QWidget
 from qgis.PyQt.QtGui import QBrush, QPainter, QPainterPath, QPen, QPolygonF, QTransform
 
 from .tuflow_viewer_curve import TuflowViewerCurve
 from .polycollection import ColourCurve
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from .....pyqtgraph import GraphicsObject, mkPen, mkBrush
-    from .....pyqtgraph.GraphicsScene.mouseEvents import HoverEvent
-    from .....compatibility_routines import QT_STYLE_NO_BRUSH
-else:
-    from tuflow.pyqtgraph import GraphicsObject, mkPen, mkBrush
-    from tuflow.pyqtgraph.GraphicsScene.mouseEvents import HoverEvent
+from tuflow.pyqtgraph import GraphicsObject, mkPen, mkBrush
+from tuflow.pyqtgraph.GraphicsScene.mouseEvents import HoverEvent
+from tuflow.compatibility_routines import QT_STYLE_NO_BRUSH
 
 if typing.TYPE_CHECKING:
-    from ..plotsourceitem import PlotSourceItem
+    from ....plotting.plotsourceitem import PlotSourceItem
 
 
 class ArrowPainter:
@@ -250,10 +246,10 @@ class Quiver(TuflowViewerCurve, GraphicsObject):
         self.yData = pos[:,1]
         self.values = values
         xmin = np.nanmin(self.xData)
-        xmax = np.nanmax(self.yData)
+        xmax = np.nanmax(self.xData)
         ymin = np.nanmin(self.yData)
         ymax = np.nanmax(self.yData)
-        self._bounding_rect = QRectF(QPointF(xmin, ymax), QPointF(xmax, ymin))
+        self._bounding_rect = QRectF(QPointF(xmin, ymin), QPointF(xmax, ymax))
         ratio = (ymax - ymin) / (xmax - xmin) / 50 if (xmax - xmin) != 0 else 1.0
         arrows = self.arrows.copy()
         i = -1

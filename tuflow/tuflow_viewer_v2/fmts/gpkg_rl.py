@@ -1,15 +1,11 @@
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QSettings
 from qgis.core import QgsVectorLayer
 
 from .time_series_mixin import TimeSeriesMixin
 from .gpkg_mixin import GPKGMixin
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import GPKGRL as GPKGRLBase
-else:
-    from tuflow.pt.pytuflow import GPKGRL as GPKGRLBase
+from tuflow.pt.pytuflow import GPKGRL as GPKGRLBase
 
 
 import logging

@@ -10,12 +10,8 @@
 
 from qgis.PyQt import QtCore, QtGui, QtWidgets
 
-if not QtCore.QSettings().value('TUFLOW/TestCase', False, type=bool):
-   from ....compatibility_routines import (QT_HORIZONTAL, QT_BUTTON_BOX_CLOSE, QT_SCROLL_BAR_ALWAYS_OFF,
-     QT_ABSTRACT_ITEM_VIEW_NO_EDIT_TRIGGERS, QT_ELIDE_NONE)
-else:
-   from tuflow.compatibility_routines import (QT_HORIZONTAL, QT_BUTTON_BOX_CLOSE, QT_SCROLL_BAR_ALWAYS_OFF,
-     QT_ABSTRACT_ITEM_VIEW_NO_EDIT_TRIGGERS, QT_ELIDE_NONE)
+from tuflow.compatibility_routines import (QT_HORIZONTAL, QT_BUTTON_BOX_CLOSE, QT_SCROLL_BAR_ALWAYS_OFF,
+                                           QT_ABSTRACT_ITEM_VIEW_NO_EDIT_TRIGGERS, QT_ELIDE_NONE)
 
 
 class Ui_TuflowViewerOptions(object):

@@ -6,4 +6,4 @@ description == Used to define the location of model nodestrings. Nodestrings sel
 
 wiki link == https://fvwiki.tuflow.com/Introduction_to_GIS_Integration
 
-manual link == https://docs.tuflow.com/fv/manual/2026.0/HD2D-BC-2.html#HD2D-BC-Desc-BLD-Polyline-5
+manual link == https://docs.tuflow.com/fv/manual/2026.2/05-Hydrodynamics-2D-Construction.html#sec-HD2D-BC-Desc-BLD-Polyline-5

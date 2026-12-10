@@ -4,7 +4,7 @@ import numpy as np
 try:
     import pandas as pd
 except ImportError:
-    from .....pt.pytuflow._outputs.pymesh.stubs import pandas as pd
+    from tuflow.pt.pytuflow._outputs.pymesh.stubs import pandas as pd
 
 from qgis.PyQt.QtGui import QPainterPath, QFont, QTransform
 
@@ -14,7 +14,7 @@ from .hoverable_base_class import HoverableBaseClass
 from tuflow.pyqtgraph import ScatterPlotItem
 
 if typing.TYPE_CHECKING:
-    from ..plotsourceitem import PlotSourceItem
+    from ....plotting.plotsourceitem import PlotSourceItem
 
 
 class TextCurveItem(HoverableScatterPlot):

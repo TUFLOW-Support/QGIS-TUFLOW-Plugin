@@ -7,19 +7,17 @@ import numpy as np
 try:
     import pandas as pd
 except ImportError:
-    from ...pt.pytuflow._outputs.pymesh.stubs import pandas as pd
-from qgis.PyQt.QtCore import QSettings
-from qgis.core import QgsVectorLayer
+    from tuflow.pt.pytuflow._outputs.pymesh.stubs import pandas as pd
+from qgis.core import QgsVectorLayer, QgsFeature
 
 from .time_series_mixin import TimeSeriesMixin
+from .tvoutput import FeatureLocation
+from ..enums import Domain
 
-if not QSettings().value('TUFLOW/TestCase', False, type=bool):
-    from ...pt.pytuflow import BCTablesCheck as BCTablesCheckBase, TuflowPath
-else:
-    from tuflow.pt.pytuflow import BCTablesCheck as BCTablesCheckBase, TuflowPath
+from tuflow.pt.pytuflow import BCTablesCheck as BCTablesCheckBase, TuflowPath
 
 if typing.TYPE_CHECKING:
-    from ..widgets.tv_plot_widget.plotsourceitem import PlotSourceItem
+    from ..plotting.plotsourceitem import PlotSourceItem
 
 import logging
 logger = logging.getLogger('tuflow_viewer')
@@ -33,6 +31,18 @@ class BCTablesCheck(BCTablesCheckBase, TimeSeriesMixin):
     DRIVER_NAME = 'BC Tables Check'
     LAYER_TYPE = 'BCTable'
     AUTO_LOAD_METHOD = 'OnOpened'
+
+    def selection_location(self, feature: QgsFeature, layer_name: str) -> FeatureLocation:
+        f = feature
+        if f.fieldNameIndex('Source') > -1:
+            id_ = f['Source'].split(':', 1)[0].strip() if isinstance(f['Source'], str) else ''
+        elif f.fieldNameIndex('BC_Name') > -1:
+            id_ = f['BC_Name'] if isinstance(f['BC_Name'], str) else ''
+        else:
+            id_ = f['Name'] if isinstance(f['Name'], str) else ''
+        if not id_:
+            logger.error(f'Unable to get boundary name from feature ({f.id()}) in layer {layer_name}')
+        return id_, Domain.BC_TABLE, ''
 
     def __init__(self, fpath: str, layers: list[QgsVectorLayer] = ()):
         fpath = TuflowPath(fpath)  # origin fpath
@@ -65,7 +75,8 @@ class BCTablesCheck(BCTablesCheckBase, TimeSeriesMixin):
                     logger.info(f'BC Tables Check CSV file does not exist, skipping load: {csv}')
                     return False
                 return True
-        except Exception:
+        except Exception:  # probing an arbitrary file, any failure just means it is not this format
+            logger.debug('Not a BC Tables Check file: {}'.format(fpath), exc_info=True)
             return False
         return False
 
