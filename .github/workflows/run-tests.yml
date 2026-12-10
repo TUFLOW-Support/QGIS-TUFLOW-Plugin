@@ -50,6 +50,7 @@ jobs:
           export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
           export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export QT_QPA_PLATFORM=offscreen
+          cd tuflow
           /usr/bin/python3 -m unittest discover tuflow_viewer_v2.tests
       - name: Run alg tests
         run: |
@@ -57,6 +58,7 @@ jobs:
           export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
           export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export QT_QPA_PLATFORM=offscreen
+          cd tuflow
           /usr/bin/python3 -m unittest discover test.alg
       - name: Run ARR legacy tests
         run: |
@@ -64,6 +66,7 @@ jobs:
           export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
           export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export QT_QPA_PLATFORM=offscreen
+          cd tuflow
           /usr/bin/python3 -m unittest discover test.arr
       - name: Run FV Tides (legacy viewer) tests
         run: |
@@ -71,6 +74,7 @@ jobs:
           export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
           export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export QT_QPA_PLATFORM=offscreen
+          cd tuflow
           /usr/bin/python3 -m unittest discover test.fv_tides
       - name: Run grid tests
         run: |
@@ -78,6 +82,7 @@ jobs:
           export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
           export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export QT_QPA_PLATFORM=offscreen
+          cd tuflow
           /usr/bin/python3 -m unittest discover test.grid
       - name: Run 1d integrity tool tests
         run: |
@@ -85,6 +90,7 @@ jobs:
           export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
           export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export QT_QPA_PLATFORM=offscreen
+          cd tuflow
           /usr/bin/python3 -m unittest discover test.integrity_tool
 
   tests_qgis_ltr:
@@ -130,6 +136,7 @@ jobs:
           export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
           export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export QT_QPA_PLATFORM=offscreen
+          cd tuflow
           /usr/bin/python3 -m unittest discover tuflow_viewer_v2.tests
       - name: Run alg tests
         run: |
@@ -144,6 +151,7 @@ jobs:
           export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
           export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export QT_QPA_PLATFORM=offscreen
+          cd tuflow
           /usr/bin/python3 -m unittest discover test.arr
       - name: Run FV Tides (legacy viewer) tests
         run: |
@@ -151,6 +159,7 @@ jobs:
           export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
           export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export QT_QPA_PLATFORM=offscreen
+          cd tuflow
           /usr/bin/python3 -m unittest discover test.fv_tides
       - name: Run grid tests
         run: |
@@ -158,6 +167,7 @@ jobs:
           export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
           export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export QT_QPA_PLATFORM=offscreen
+          cd tuflow
           /usr/bin/python3 -m unittest discover test.grid
       - name: Run 1d integrity tool tests
         run: |
@@ -165,4 +175,5 @@ jobs:
           export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
           export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export QT_QPA_PLATFORM=offscreen
+          cd tuflow
           /usr/bin/python3 -m unittest discover test.integrity_tool
