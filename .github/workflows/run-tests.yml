@@ -38,7 +38,7 @@ jobs:
           p = Path.home() / ".local/share/QGIS/QGIS4/profiles/default"
           p.mkdir(parents=True, exist_ok=True)
           PY
-          cp tuflow $HOME/.local/share/QGIS/QGIS4/profiles/default
+          cp -r tuflow $HOME/.local/share/QGIS/QGIS4/profiles/default
 
       - name: Check PyQGIS import
         run: |
