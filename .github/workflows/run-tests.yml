@@ -36,10 +36,7 @@ jobs:
           from pathlib import Path
 
           p = Path.home() / ".local/share/QGIS/QGIS4/profiles/default"
-          parts = Path("/")
-          for part in p.parts[1:]:
-              parts = parts / part
-              print(parts, parts.exists())
+          p.mkdir(parents=True, exists_ok=True)
           PY
 
       - name: Check PyQGIS import
