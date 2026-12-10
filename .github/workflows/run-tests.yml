@@ -35,10 +35,10 @@ jobs:
           /usr/bin/python3 - <<'PY'
           from pathlib import Path
 
-          p = Path.home() / ".local/share/QGIS/QGIS4/profiles/default"
+          p = Path.home() / ".local/share/QGIS/QGIS4/profiles/default/python/plugins"
           p.mkdir(parents=True, exist_ok=True)
           PY
-          cp -r tuflow $HOME/.local/share/QGIS/QGIS4/profiles/default
+          cp -r tuflow $HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins
 
       - name: Check PyQGIS import
         run: |
@@ -51,7 +51,7 @@ jobs:
       - name: Run TUFLOW Viewer V2 tests
         run: |
           export QGIS_PREFIX_PATH=/usr
-          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:/home/runner/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
           export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export QT_QPA_PLATFORM=offscreen
           cd $HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins/tuflow
