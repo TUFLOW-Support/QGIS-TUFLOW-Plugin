@@ -34,7 +34,7 @@ jobs:
           targets: tuflow
           severity: medium
           exclude: tuflow/test,tuflow_viewer_v2/tests
-          tests: ->
+          tests: >-
             B101,B104,B108,B110,B112,B113,B303,B308,B310,
             B311,B313,B314,B315,B316,B317,B318,B319,B320,
             B324,B403,B405,B406,B407,B408,B409,B504,B508,
