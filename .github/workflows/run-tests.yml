@@ -57,22 +57,7 @@ jobs:
           export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export QT_QPA_PLATFORM=offscreen
           cd $HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins/tuflow
-          /usr/bin/python3 - <<'PY'
-          import sys
-          import unittest
-          from qgis.core import QgsApplication
-
-          app = QgsApplication([], True)
-          app.initQgis()
-
-          try:
-              suite = unittest.defaultTestLoader.discover("tuflow_viewer_v2.tests")
-              result = unittest.TextTestRunner(verbosity=2).run(suite)
-          finally:
-              app.exitQgis()
-
-          sys.exit(0 if result.wasSuccessful() else 1)
-          PY
+          /usr/bin/python3 test/run_viewer_tests.py
   #     - name: Run alg tests
   #       run: |
   #         export QGIS_PREFIX_PATH=/usr
