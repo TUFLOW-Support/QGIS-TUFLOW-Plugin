@@ -11,8 +11,8 @@ jobs:
   #   runs-on: ubuntu-26.04
   #   steps:
   #     - uses: actions/checkout@v4
-  #       with:
-  #         submodules: recursive
+        # with:
+        #   submodules: recursive
   #     - name: Setup QGIS Ubuntu
   #       run: |
   #         sudo apt-get update
@@ -103,6 +103,8 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - name: Setup QGIS Ubuntu
         run: |
           sudo apt-get update
@@ -147,7 +149,7 @@ jobs:
           export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export QT_QPA_PLATFORM=offscreen
           cd ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/tuflow
-          /usr/bin/python3 -X faulthandler test/run_viewer_tests.py
+          /usr/bin/python3 test/run_viewer_tests.py
   #     - name: Run alg tests
   #       run: |
   #         export QGIS_PREFIX_PATH=/usr
