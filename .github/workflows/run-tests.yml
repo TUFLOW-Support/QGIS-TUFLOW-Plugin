@@ -32,195 +32,195 @@ jobs:
           B508,B509,B603,B606,B607,B608,B614,B702,B703,
           B704"
   
-  # tests_qgis_latest:
-  #   runs-on: ubuntu-26.04
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #       with:
-  #         submodules: recursive
-  #     - name: Setup QGIS Ubuntu
-  #       run: |
-  #         sudo apt-get update
-  #         sudo apt-get install -y gnupg software-properties-common
-  #         sudo mkdir -p /etc/apt/keyrings
-  #         sudo wget -O /etc/apt/keyrings/qgis-archive-keyring.gpg https://download.qgis.org/downloads/qgis-archive-keyring.gpg
-  #         printf '%s\n' \
-  #           'Types: deb deb-src' \
-  #           'URIs: https://qgis.org/debian' \
-  #           'Suites: resolute' \
-  #           'Architectures: amd64' \
-  #           'Components: main' \
-  #           'Signed-By: /etc/apt/keyrings/qgis-archive-keyring.gpg' \
-  #           | sudo tee /etc/apt/sources.list.d/qgis.sources
-  #         sudo apt-get update
-  #         sudo apt-get install -y qgis python3-qgis
-  #         sudo apt-get install -y python3-numpy
-  #         sudo apt-get install -y python3-netcdf4
-  #         sudo apt-get install -y python3-pandas
-  #         sudo apt-get install -y python3-geopandas
-  #         sudo apt-get install -y python3-shapely
-  #         /usr/bin/python3 - <<'PY'
-  #         from pathlib import Path
+  tests_qgis_latest:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Setup QGIS Ubuntu
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gnupg software-properties-common
+          sudo mkdir -p /etc/apt/keyrings
+          sudo wget -O /etc/apt/keyrings/qgis-archive-keyring.gpg https://download.qgis.org/downloads/qgis-archive-keyring.gpg
+          printf '%s\n' \
+            'Types: deb deb-src' \
+            'URIs: https://qgis.org/debian' \
+            'Suites: resolute' \
+            'Architectures: amd64' \
+            'Components: main' \
+            'Signed-By: /etc/apt/keyrings/qgis-archive-keyring.gpg' \
+            | sudo tee /etc/apt/sources.list.d/qgis.sources
+          sudo apt-get update
+          sudo apt-get install -y qgis python3-qgis
+          sudo apt-get install -y python3-numpy
+          sudo apt-get install -y python3-netcdf4
+          sudo apt-get install -y python3-pandas
+          sudo apt-get install -y python3-geopandas
+          sudo apt-get install -y python3-shapely
+          /usr/bin/python3 - <<'PY'
+          from pathlib import Path
 
-  #         p = Path.home() / ".local/share/QGIS/QGIS4/profiles/default/python/plugins"
-  #         p.mkdir(parents=True, exist_ok=True)
-  #         PY
-  #         cp -r tuflow ~/.local/share/QGIS/QGIS4/profiles/default/python/plugins
+          p = Path.home() / ".local/share/QGIS/QGIS4/profiles/default/python/plugins"
+          p.mkdir(parents=True, exist_ok=True)
+          PY
+          cp -r tuflow ~/.local/share/QGIS/QGIS4/profiles/default/python/plugins
 
-  #     - name: Check PyQGIS import
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         /usr/bin/python3 -c "from qgis.core import Qgis; print(Qgis.QGIS_VERSION)"
+      - name: Check PyQGIS import
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          /usr/bin/python3 -c "from qgis.core import Qgis; print(Qgis.QGIS_VERSION)"
 
-  #     - name: Run TUFLOW Viewer V2 tests
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         cd ~/.local/share/QGIS/QGIS4/profiles/default/python/plugins/tuflow
-  #         /usr/bin/python3 test/run_viewer_tests.py
+      - name: Run TUFLOW Viewer V2 tests
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          cd ~/.local/share/QGIS/QGIS4/profiles/default/python/plugins/tuflow
+          /usr/bin/python3 test/run_viewer_tests.py
 
-  #     - name: Run alg tests
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         cd tuflow
-  #         /usr/bin/python3 -m unittest discover test.alg
+      - name: Run alg tests
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          cd tuflow
+          /usr/bin/python3 -m unittest discover test.alg
 
-  #     - name: Run ARR legacy tests
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         cd tuflow
-  #         /usr/bin/python3 -m unittest discover test.arr
+      - name: Run ARR legacy tests
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          cd tuflow
+          /usr/bin/python3 -m unittest discover test.arr
 
-  #     - name: Run FV Tides (legacy viewer) tests
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         cd tuflow
-  #         /usr/bin/python3 -m unittest discover test.fv_tides
+      - name: Run FV Tides (legacy viewer) tests
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          cd tuflow
+          /usr/bin/python3 -m unittest discover test.fv_tides
 
-  #     - name: Run grid tests
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         cd tuflow
-  #         /usr/bin/python3 -m unittest discover test.grid
+      - name: Run grid tests
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          cd tuflow
+          /usr/bin/python3 -m unittest discover test.grid
 
-  #     - name: Run 1d integrity tool tests
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         cd tuflow
-  #         /usr/bin/python3 -m unittest discover test.integrity_tool
+      - name: Run 1d integrity tool tests
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS4/profiles/default/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          cd tuflow
+          /usr/bin/python3 -m unittest discover test.integrity_tool
 
-  # tests_qgis_ltr:
-  #   runs-on: ubuntu-26.04
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #       with:
-  #         submodules: recursive
-  #     - name: Setup QGIS Ubuntu
-  #       run: |
-  #         sudo apt-get update
-  #         sudo apt-get install -y gnupg software-properties-common
-  #         sudo mkdir -p /etc/apt/keyrings
-  #         sudo wget -O /etc/apt/keyrings/qgis-archive-keyring.gpg https://download.qgis.org/downloads/qgis-archive-keyring.gpg
-  #         printf '%s\n' \
-  #           'Types: deb deb-src' \
-  #           'URIs: https://qgis.org/debian-ltr' \
-  #           'Suites: resolute' \
-  #           'Architectures: amd64' \
-  #           'Components: main' \
-  #           'Signed-By: /etc/apt/keyrings/qgis-archive-keyring.gpg' \
-  #           | sudo tee /etc/apt/sources.list.d/qgis.sources
-  #         sudo apt-get update
-  #         sudo apt-get install -y qgis python3-qgis
-  #         sudo apt-get install -y python3-numpy
-  #         sudo apt-get install -y python3-netcdf4
-  #         sudo apt-get install -y python3-pandas
-  #         sudo apt-get install -y python3-geopandas
-  #         sudo apt-get install -y python3-shapely
-  #         /usr/bin/python3 - <<'PY'
-  #         from pathlib import Path
+  tests_qgis_ltr:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Setup QGIS Ubuntu
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gnupg software-properties-common
+          sudo mkdir -p /etc/apt/keyrings
+          sudo wget -O /etc/apt/keyrings/qgis-archive-keyring.gpg https://download.qgis.org/downloads/qgis-archive-keyring.gpg
+          printf '%s\n' \
+            'Types: deb deb-src' \
+            'URIs: https://qgis.org/debian-ltr' \
+            'Suites: resolute' \
+            'Architectures: amd64' \
+            'Components: main' \
+            'Signed-By: /etc/apt/keyrings/qgis-archive-keyring.gpg' \
+            | sudo tee /etc/apt/sources.list.d/qgis.sources
+          sudo apt-get update
+          sudo apt-get install -y qgis python3-qgis
+          sudo apt-get install -y python3-numpy
+          sudo apt-get install -y python3-netcdf4
+          sudo apt-get install -y python3-pandas
+          sudo apt-get install -y python3-geopandas
+          sudo apt-get install -y python3-shapely
+          /usr/bin/python3 - <<'PY'
+          from pathlib import Path
 
-  #         p = Path.home() / ".local/share/QGIS/QGIS3/profiles/default/python/plugins"
-  #         p.mkdir(parents=True, exist_ok=True)
-  #         PY
-  #         cp -r tuflow ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins
+          p = Path.home() / ".local/share/QGIS/QGIS3/profiles/default/python/plugins"
+          p.mkdir(parents=True, exist_ok=True)
+          PY
+          cp -r tuflow ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins
 
-  #     - name: Check PyQGIS import
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         /usr/bin/python3 -c "from qgis.core import Qgis; print(Qgis.QGIS_VERSION)"
+      - name: Check PyQGIS import
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          /usr/bin/python3 -c "from qgis.core import Qgis; print(Qgis.QGIS_VERSION)"
 
-  #     - name: Run TUFLOW Viewer V2 tests
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         cd ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/tuflow
-  #         /usr/bin/python3 test/run_viewer_tests.py
+      - name: Run TUFLOW Viewer V2 tests
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          cd ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/tuflow
+          /usr/bin/python3 test/run_viewer_tests.py
 
-  #     - name: Run alg tests
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         /usr/bin/python3 -m unittest discover test.alg
+      - name: Run alg tests
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          /usr/bin/python3 -m unittest discover test.alg
 
-  #     - name: Run ARR legacy tests
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         cd tuflow
-  #         /usr/bin/python3 -m unittest discover test.arr
+      - name: Run ARR legacy tests
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          cd tuflow
+          /usr/bin/python3 -m unittest discover test.arr
 
-  #     - name: Run FV Tides (legacy viewer) tests
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         cd tuflow
-  #         /usr/bin/python3 -m unittest discover test.fv_tides
+      - name: Run FV Tides (legacy viewer) tests
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          cd tuflow
+          /usr/bin/python3 -m unittest discover test.fv_tides
 
-  #     - name: Run grid tests
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         cd tuflow
-  #         /usr/bin/python3 -m unittest discover test.grid
+      - name: Run grid tests
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          cd tuflow
+          /usr/bin/python3 -m unittest discover test.grid
 
-  #     - name: Run 1d integrity tool tests
-  #       run: |
-  #         export QGIS_PREFIX_PATH=/usr
-  #         export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
-  #         export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  #         export QT_QPA_PLATFORM=offscreen
-  #         cd tuflow
-  #         /usr/bin/python3 -m unittest discover test.integrity_tool
+      - name: Run 1d integrity tool tests
+        run: |
+          export QGIS_PREFIX_PATH=/usr
+          export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins"
+          export LD_LIBRARY_PATH="/usr/lib/qgis${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export QT_QPA_PLATFORM=offscreen
+          cd tuflow
+          /usr/bin/python3 -m unittest discover test.integrity_tool
