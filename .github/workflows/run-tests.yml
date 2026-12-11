@@ -17,6 +17,7 @@ jobs:
       - name: Perform Bandit Analysis
         uses: PyCQA/bandit-action@v1
         with:
+          python-version: "3.13"
           targets: tuflow
           severity: medium
           exclude: tuflow/test,tuflow_viewer_v2/tests
