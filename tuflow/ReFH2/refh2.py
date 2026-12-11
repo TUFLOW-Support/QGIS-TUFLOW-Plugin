@@ -6,15 +6,45 @@ from qgis.core import (QgsApplication, QgsMapLayer, QgsVectorLayer,
                        QgsProject, QgsWkbTypes, QgsUnitTypes)
 import processing
 from qgis.gui import QgisInterface
-from PyQt5.QtCore import *
-from PyQt5.QtGui import QIcon, QRegExpValidator, QPalette
-from PyQt5.QtWidgets import (QDockWidget, QLineEdit, QFileDialog,
+from qgis.PyQt.QtCore import *
+from qgis.PyQt.QtGui import QIcon, QPalette
+from qgis.PyQt.QtWidgets import (QDockWidget, QLineEdit, QFileDialog,
                              QComboBox, QMessageBox, QLabel, QListWidgetItem,
                              QWidget, QCheckBox, QHBoxLayout, QSpacerItem, QSizePolicy,
                              QLayout, QTableWidgetItem, QListWidget)
 from .refh2_dock import Ui_refh2
 from .engine import Refh2
 
+try:
+    from PyQt6.QtCore import Qt
+    is_qt6 = True
+except ImportError:
+    is_qt6 = False
+
+if is_qt6:
+    from qgis.PyQt.QtCore import QRegularExpression as QRegExp
+    from qgis.PyQt.QtGui import QRegularExpressionValidator as QRegExpValidator
+    QT_RED = Qt.GlobalColor.red
+    QT_RICH_TEXT = Qt.TextFormat.RichText
+    QT_CHECKED = Qt.CheckState.Checked
+    QT_UNCHECKED = Qt.CheckState.Unchecked
+    QT_PARTIALLY_CHECKED = Qt.CheckState.PartiallyChecked
+    QT_LAYOUT_DIRECTION_RIGHT_TO_LEFT = Qt.LayoutDirection.RightToLeft
+    QT_ITEM_DATA_EDIT_ROLE = Qt.ItemDataRole.EditRole
+    QT_SIZE_POLICY_EXPANDING = QSizePolicy.Policy.Expanding
+    QT_PATTERN_CASE_INSENSITIVE = QRegExp.PatternOption.CaseInsensitiveOption
+else:
+    from qgis.PyQt.QtCore import QRegExp
+    from qgis.PyQt.QtGui import QRegExpValidator
+    QT_RED = Qt.red
+    QT_RICH_TEXT = Qt.RichText
+    QT_CHECKED = Qt.Checked
+    QT_UNCHECKED = Qt.Unchecked
+    QT_PARTIALLY_CHECKED = Qt.PartiallyChecked
+    QT_LAYOUT_DIRECTION_RIGHT_TO_LEFT = Qt.RightToLeft
+    QT_ITEM_DATA_EDIT_ROLE = Qt.EditRole
+    QT_SIZE_POLICY_EXPANDING = QSizePolicy.Expanding
+    QT_PATTERN_CASE_INSENSITIVE = Qt.CaseInsensitive
 
 
 class Refh2Dock(QDockWidget, Ui_refh2):
@@ -31,7 +61,7 @@ class Refh2Dock(QDockWidget, Ui_refh2):
         self.addGIS()
         self.populateCboFeatures()
         self.populateCboFields()
-        self.cbCCAllActive.setLayoutDirection(Qt.RightToLeft)
+        self.cbCCAllActive.setLayoutDirection(QT_LAYOUT_DIRECTION_RIGHT_TO_LEFT)
 
         # input checking - add red text if an error is flagged
         self.flags = []
@@ -220,8 +250,8 @@ class Refh2Dock(QDockWidget, Ui_refh2):
         aris = [1, 2, 5, 10, 30, 50, 75, 100, 200, 1000]
         f = self.sbCCFactor.value()  # climate change factor
         for ari in aris:
-            cb = eval("self.cb{0:04d}y".format(ari))
-            cb_cc = eval("self.cb{0:04d}y_CC".format(ari))  # climate change
+            cb = getattr(self, "cb{0:04d}y".format(ari))
+            cb_cc = getattr(self, "cb{0:04d}y_CC".format(ari))
             if cb.isChecked():
                 rps.append(str(ari))
                 if cb_cc.isChecked() and cb_cc.isEnabled():
@@ -331,6 +361,8 @@ class Refh2Dock(QDockWidget, Ui_refh2):
         self.refh2 = Refh2(inputs, __VK__)
         self.refh2.moveToThread(self.thread)
         self.refh2.locatingExe.connect(self.findingExe)
+        self.refh2.checkingVersion.connect(self.checkingVersion)
+        self.refh2.compilingArgs.connect(self.compilingArgs)
         self.refh2.refh2Start.connect(self.refh2Started)
         self.refh2.tuflowProcessingStart.connect(self.tuflowProcessingStarted)
         self.refh2.finished.connect(self.refh2Finished)
@@ -347,6 +379,22 @@ class Refh2Dock(QDockWidget, Ui_refh2):
         """
 
         self.progressBarLabel.setText("Locating ReFH2 Executable . . . .")
+
+    def checkingVersion(self, *args, **kwargs) -> None:
+        """
+
+        :return: None
+        """
+
+        self.progressBarLabel.setText("Checking ReFH2 version . . . .")
+
+    def compilingArgs(self, *args, **kwargs) -> None:
+        """
+
+        :return: None
+        """
+
+        self.progressBarLabel.setText("Compiling arguments . . . .")
     
     def refh2Started(self, *args, **kwargs) -> None:
         """
@@ -401,11 +449,11 @@ class Refh2Dock(QDockWidget, Ui_refh2):
         widget = QWidget()
         label = QLabel(rp)
         cb = QCheckBox("CC")
-        cb.setLayoutDirection(Qt.RightToLeft)
+        cb.setLayoutDirection(QT_LAYOUT_DIRECTION_RIGHT_TO_LEFT)
         if self.cbCCAllActive.isChecked():
             cb.setChecked(True)
         cb.stateChanged.connect(self.reAssessAllActiveCheckBox)
-        spacerItem = QSpacerItem(40, 0, QSizePolicy.Expanding, QSizePolicy.Expanding)
+        spacerItem = QSpacerItem(40, 0, QT_SIZE_POLICY_EXPANDING, QT_SIZE_POLICY_EXPANDING)
         layout = QHBoxLayout()
         layout.setContentsMargins(0, 0, 10, 0)
         layout.addWidget(label)
@@ -504,7 +552,7 @@ class Refh2Dock(QDockWidget, Ui_refh2):
         """
 
         # set up regular expression to stop minutes and seconds from exceeding 59
-        regExp = QRegExp(r'[_\d]?[_\d]?:[_0-5]?[_\d]?:[_0-5]?[_\d]?', Qt.CaseInsensitive)
+        regExp = QRegExp(r'[_\d]?[_\d]?:[_0-5]?[_\d]?:[_0-5]?[_\d]?', QT_PATTERN_CASE_INSENSITIVE)
         validator = QRegExpValidator(regExp)
 
         self.leDuration.setInputMask("09\\:99\\:99;_")
@@ -512,7 +560,7 @@ class Refh2Dock(QDockWidget, Ui_refh2):
         self.leDuration.setValidator(validator)
         self.leTimestep.setValidator(validator)
 
-    def populateCboFeatures(self) -> None:
+    def populateCboFeatures(self, dum=None) -> None:
         """
         Add feature IDs to combobox
     
@@ -605,14 +653,15 @@ class Refh2Dock(QDockWidget, Ui_refh2):
         :return: None
         """
 
-        if self.cbSelectAll.checkState() == Qt.PartiallyChecked:
-            self.cbSelectAll.setCheckState(Qt.Checked)
+        if self.cbSelectAll.checkState() == QT_PARTIALLY_CHECKED:
+            self.cbSelectAll.setCheckState(QT_CHECKED)
         
-        select = True if self.cbSelectAll.checkState() == Qt.Checked else False
+        select = True if self.cbSelectAll.checkState() == QT_CHECKED else False
         
         aris = [1, 2, 5, 10, 30, 50, 75, 100, 200, 1000]
         for ari in aris:
-            eval("self.cb{0:04d}y".format(ari)).setChecked(select)
+            cb = getattr(self, f'cb{0:04d}y'.format(ari))
+            cb.setChecked(select)
 
     def reAssessSelectAllCheckBox(self, *args, **kwargs) -> None:
         """
@@ -623,18 +672,19 @@ class Refh2Dock(QDockWidget, Ui_refh2):
         aris = [1, 2, 5, 10, 30, 50, 75, 100, 200, 1000]
         checkedAll = []
         for ari in aris:
-            checkedAll.append(eval("self.cb{0:04d}y".format(ari)).isChecked())
+            cb = getattr(self, "cb{0:04d}y".format(ari))
+            cb.isChecked()
 
-        if self.cbSelectAll.checkState() == Qt.Unchecked and False not in checkedAll:
-            self.cbSelectAll.setCheckState(Qt.Checked)
-        elif self.cbSelectAll.checkState() == Qt.PartiallyChecked:
+        if self.cbSelectAll.checkState() == QT_UNCHECKED and False not in checkedAll:
+            self.cbSelectAll.setCheckState(QT_CHECKED)
+        elif self.cbSelectAll.checkState() == QT_PARTIALLY_CHECKED:
             if True not in checkedAll:
-                self.cbSelectAll.setCheckState(Qt.Unchecked)
+                self.cbSelectAll.setCheckState(QT_UNCHECKED)
             elif False not in checkedAll:
-                self.cbSelectAll.setCheckState(Qt.Checked)
-        elif self.cbSelectAll.checkState() == Qt.Checked:
+                self.cbSelectAll.setCheckState(QT_CHECKED)
+        elif self.cbSelectAll.checkState() == QT_CHECKED:
             if False in checkedAll:
-                self.cbSelectAll.setCheckState(Qt.PartiallyChecked)
+                self.cbSelectAll.setCheckState(QT_PARTIALLY_CHECKED)
 
     def connectEventCheckBoxes(self) -> None:
         """
@@ -644,8 +694,9 @@ class Refh2Dock(QDockWidget, Ui_refh2):
 
         aris = [1, 2, 5, 10, 30, 50, 75, 100, 200, 1000]
         for ari in aris:
-            eval("self.cb{0:04d}y".format(ari)).stateChanged.connect(self.reAssessSelectAllCheckBox)
-            eval("self.cb{0:04d}y".format(ari)).stateChanged.connect(self.alignClimateChangeCheckBox)
+            cb  = getattr(self, "cb{0:04d}y".format(ari))
+            cb.stateChanged.connect(self.reAssessSelectAllCheckBox)
+            cb.stateChanged.connect(self.alignClimateChangeCheckBox)
 
     def toggleClimateChangeBoxes(self):
         """
@@ -654,8 +705,10 @@ class Refh2Dock(QDockWidget, Ui_refh2):
 
         aris = [1, 2, 5, 10, 30, 50, 75, 100, 200, 1000]
         for ari in aris:
-            if eval("self.cb{0:04d}y".format(ari)).isChecked():
-                eval("self.cb{0:04d}y_CC".format(ari)).setChecked(True)
+            cb = getattr(self, "cb{0:04d}y".format(ari))
+            if cb.isChecked():
+                cb_cc = getattr(self, "cb{0:04d}y_CC".format(ari))
+                cb_cc.setChecked(True)
 
         for i in range(self.lwRP.count()):
             item = self.lwRP.item(i)
@@ -684,8 +737,10 @@ class Refh2Dock(QDockWidget, Ui_refh2):
 
         aris = [1, 2, 5, 10, 30, 50, 75, 100, 200, 1000]
         for ari in aris:
-            if eval("self.cb{0:04d}y".format(ari)).isChecked():
-                if not eval("self.cb{0:04d}y_CC".format(ari)).isChecked():
+            cb = getattr(self, "cb{0:04d}y".format(ari))
+            if cb.isChecked():
+                cb_cc = getattr(self, "cb{0:04d}y_CC".format(ari))
+                if cb_cc.isChecked():
                     self.cbCCAllActive.setChecked(False)
                     return
 
@@ -703,7 +758,8 @@ class Refh2Dock(QDockWidget, Ui_refh2):
 
         aris = [1, 2, 5, 10, 30, 50, 75, 100, 200, 1000]
         for ari in aris:
-            eval("self.cb{0:04d}y_CC".format(ari)).stateChanged.connect(self.reAssessAllActiveCheckBox)
+            cb = getattr(self, "cb{0:04d}y_CC".format(ari))
+            cb.stateChanged.connect(self.reAssessAllActiveCheckBox)
 
         for i in range(self.lwRP.count()):
             item = self.lwRP.item(i)
@@ -717,7 +773,8 @@ class Refh2Dock(QDockWidget, Ui_refh2):
 
         aris = [1, 2, 5, 10, 30, 50, 75, 100, 200, 1000]
         for ari in aris:
-            eval("self.cb{0:04d}y_CC".format(ari)).stateChanged.disconnect(self.reAssessAllActiveCheckBox)
+            cb = getattr(self, "cb{0:04d}y_CC".format(ari))
+            cb.stateChanged.disconnect(self.reAssessAllActiveCheckBox)
 
         for i in range(self.lwRP.count()):
             item = self.lwRP.item(i)
@@ -751,7 +808,8 @@ class Refh2Dock(QDockWidget, Ui_refh2):
 
         aris = [1, 2, 5, 10, 30, 50, 75, 100, 200, 1000]
         for ari in aris:
-            eval("self.cb{0:04d}y_CC".format(ari)).setEnabled(enabled)
+            cb = getattr(self, "cb{0:04d}y_CC".format(ari))
+            cb.setEnabled(enabled)
 
         for i in range(self.lwRP.count()):
             item = self.lwRP.item(i)
@@ -787,8 +845,8 @@ class Refh2Dock(QDockWidget, Ui_refh2):
 
         rbs = ['rbUrban', 'rbRural']
         for r in rbs:
-            rb = eval('self.{0}'.format(r))
-            rbClone = eval('self.{0}Clone'.format(r))
+            rb = getattr(self, '{0}'.format(r))
+            rbClone = getattr(self, '{0}Clone'.format(r))
             if rb == button:
                 rbClone.setChecked(rb.isChecked())
             elif rbClone == button:
@@ -802,11 +860,11 @@ class Refh2Dock(QDockWidget, Ui_refh2):
         """
 
         label = QLabel()
-        label.setTextFormat(Qt.RichText)
+        label.setTextFormat(QT_RICH_TEXT)
         label.setText(text)
         label.setWordWrap(bWrapText)
         palette = label.palette()
-        palette.setColor(QPalette.Foreground, Qt.red)
+        palette.setColor(QPalette.Foreground, QT_RED)
         font = label.font()
         font.setItalic(True)
         label.setPalette(palette)
@@ -1182,7 +1240,7 @@ class Refh2Dock(QDockWidget, Ui_refh2):
         rps = []
         aris = [1, 2, 5, 10, 30, 50, 75, 100, 200, 1000]
         for ari in aris:
-            cb = eval("self.cb{0:04d}y".format(ari))
+            cb = getattr(self, "cb{0:04d}y".format(ari))
             if cb.isChecked():
                 rps.append(ari)
         for i in range(self.lwRP.count()):
@@ -1552,7 +1610,7 @@ def browse(parent: QWidget = None, browseType: str = '', key: str = "TUFLOW",
             elif type(lineEdit) is QTableWidgetItem:
                 lineEdit.setText(f)
             elif type(lineEdit) is QModelIndex:
-                lineEdit.model().setData(lineEdit, f, Qt.EditRole)
+                lineEdit.model().setData(lineEdit, f, QT_ITEM_DATA_EDIT_ROLE)
             elif type(lineEdit) is QListWidget:
                 items = [lineEdit.item(x).text() for x in range(lineEdit.count())]
                 for f2 in f.split(';;'):

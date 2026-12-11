@@ -5,11 +5,40 @@ except:
     pass
 import os, subprocess, re, sys, traceback
 import numpy as np
-from PyQt5.QtCore import QObject, pyqtSignal, QVariant
-from PyQt5.QtWidgets import QMessageBox
+from qgis.PyQt.QtCore import QObject, pyqtSignal, QVariant, QMetaType
+from qgis.PyQt.QtWidgets import QMessageBox
 from qgis.core import QgsVectorFileWriter, QgsFields, QgsField, QgsWkbTypes, QgsFeature, NULL
 from ..tuflowqgis_library import convertFormattedTimeToTime
 import hashlib
+
+try:
+    from PyQt6.QtCore import Qt
+    is_qt6 = True
+except ImportError:
+    is_qt6 = False
+
+if is_qt6:
+    QT_STRING = QMetaType.Type.QString
+    QT_INT = QMetaType.Type.Int
+    QT_LONG = QMetaType.Type.Long
+    QT_LONG_LONG = QMetaType.Type.LongLong
+    QT_FLOAT = QMetaType.Type.Float
+    QT_DOUBLE = QMetaType.Type.Double
+else:
+    try:
+        QT_STRING = QMetaType.QString
+        QT_INT = QMetaType.Int
+        QT_LONG = QMetaType.Long
+        QT_LONG_LONG = QMetaType.LongLong
+        QT_FLOAT = QMetaType.Float
+        QT_DOUBLE = QMetaType.Double
+    except:
+        QT_STRING = QVariant.String
+        QT_INT = QVariant.Int
+        QT_LONG = QVariant.Long
+        QT_LONG_LONG = QVariant.LongLong
+        QT_FLOAT = QVariant.Float
+        QT_DOUBLE = QVariant.Double
 
 # try:
     # from .checksum import checkSum
@@ -24,12 +53,12 @@ def getCheckSum(descriptor, vk=None):
 
     with open(descriptor, "rb") as f:
         bytes = f.read()  # read file as bytes
-        readable_hash = hashlib.md5(bytes).hexdigest()
+        readable_hash = hashlib.md5(bytes).hexdigest()  # nosec B324
         # Combine MD5 Hash for input XML file with vendor key
         combined = readable_hash + __VK__
 
     # Python Script to find MD5 hash value for the combined string, this is what is used in the input file for ReFH2
-    return hashlib.md5(combined.encode('utf-8')).hexdigest()
+    return hashlib.md5(combined.encode('utf-8')).hexdigest()  # nosec B324
 
 
 def refh2Version(exe, vk=None):
@@ -40,10 +69,15 @@ def refh2Version(exe, vk=None):
 
     args = [exe, '--version']
     CREATE_NO_WINDOW = 0x08000000
-    proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosec B603
                             creationflags=CREATE_NO_WINDOW)
-    proc.wait()
-    out, err = proc.communicate()
+    try:
+        proc.wait(timeout=5)
+        out, err = proc.communicate()
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        out, err = proc.communicate()
+        return None
     return out.decode('utf-8').strip()
 
 
@@ -102,6 +136,8 @@ class Refh2(QObject):
     
     # signals
     locatingExe = pyqtSignal()
+    checkingVersion = pyqtSignal()
+    compilingArgs = pyqtSignal()
     refh2Start = pyqtSignal()
     tuflowProcessingStart = pyqtSignal()
     finished = pyqtSignal(str)
@@ -130,104 +166,121 @@ class Refh2(QObject):
                 return
             else:
                 self.inputs['exe'] = exeLoc
-        
-        # arguments
-        exe = self.inputs['exe']
-        infile = '--infile={0}'.format(self.inputs['descriptor'])
-        #outfile = '--outfile={0}'.format(self.inputs['output file'])
-        #checksum = '--checksum={0}'.format(checkSum(self.inputs['descriptor']))
-        cs = getCheckSum(self.inputs['descriptor'], __VK__)
-        if cs is None:
-            self.finished.emit("Could not calculate checksum.")
-            return
-        checksum = '--checksum={0}'.format(cs)
-        vendor = '--vendor=bmt'
-        mode = '--mode=HYDROGRAPH'
-        returnperiods = '--returnperiods={0}'.format(','.join([str(x) for x in self.inputs['return periods']]))
-        country = '--country={0}'.format(self.inputs['location'])
-        #model = '--model={0}'.format(self.inputs['output hydrograph type'])
-        seasonality = '--seasonality={0}'.format(self.inputs['season'])
-        plotscale = '--plotscale=NO'
-        area = '--area={0}'.format(self.inputs['area'])
-        urbanArea = '--urbanarea={0}'.format(self.inputs['urban area'])
-        reportoutputfolder = '--reportoutputfolder={0}'.format(os.path.dirname(self.inputs['output file']))
-        rainModel = '--rainmodel={0}'.format(self.inputs['rain model'])
-        engine = '--engine={0}'.format(self.inputs['engine version'])
-        arf = '--arf={0}'.format(self.inputs['arf']) if self.inputs['arf'] is not None else None
 
         # version check
+        self.checkingVersion.emit()
+        exe = self.inputs['exe']
         refv = refh2Version(exe, __VK__)
         if refv is None:
-            self.finished.emit("Could not calculate checksum.")
+            self.finished.emit("Could not determine ReFH2 version. "
+                               f"Most likely caused by executing the following exe:\n{exe}\n\nMaybe check firewall "
+                               f"or try re-installing ReFH2")
             return
         refv_list = refv.split('.')
         refv_float = float('{0}.{1}'.format(*refv_list[:2]))
-        isBFIHOST19 = isBFIHOST19Descriptor(self.inputs['descriptor'], __VK__)
-        if isBFIHOST19 is None:
-            self.finished.emit("Could not calculate checksum.")
-            return
-        msg = None
-        if refv_float < 3.0 and isBFIHOST19:
-            msg = f"Installed ReFH2 version ({refv}) does not support BFIHOST19 Descriptors\n" \
-                  f"Please download and install the latest from the WHS Website."
-            self.finished.emit(msg)
-            return
-        if refv_float < 3.2 and self.inputs['engine version'] > 2.2:
-            msg = f"Installed ReFH2 version ({refv}) does not support engine version 2.3\n" \
-                  f"Please download and install the latest from the WHS Website or choose engine version 2.2."
-            self.finished.emit(msg)
+        
+        # arguments
+        self.compilingArgs.emit()
+        try:
+            infile = '--infile={0}'.format(self.inputs['descriptor'])
+            #outfile = '--outfile={0}'.format(self.inputs['output file'])
+            #checksum = '--checksum={0}'.format(checkSum(self.inputs['descriptor']))
+            cs = getCheckSum(self.inputs['descriptor'], __VK__)
+            if cs is None:
+                self.finished.emit("Could not calculate checksum.")
+                return
+            checksum = '--checksum={0}'.format(cs)
+            vendor = '--vendor=bmt'
+            mode = '--mode=HYDROGRAPH'
+            returnperiods = '--returnperiods={0}'.format(','.join([str(x) for x in self.inputs['return periods']]))
+            country = '--country={0}'.format(self.inputs['location'])
+            #model = '--model={0}'.format(self.inputs['output hydrograph type'])
+            seasonality = '--seasonality={0}'.format(self.inputs['season'])
+            plotscale = '--plotscale=NO'
+            area = '--area={0}'.format(self.inputs['area'])
+            urbanArea = '--urbanarea={0}'.format(self.inputs['urban area'])
+            reportoutputfolder = '--reportoutputfolder={0}'.format(os.path.dirname(self.inputs['output file']))
+            rainModel = '--rainmodel={0}'.format(self.inputs['rain model'])
+            engine = '--engine={0}'.format(self.inputs['engine version'])
+            arf = '--arf={0}'.format(self.inputs['arf']) if self.inputs['arf'] is not None else None
+
+
+            isBFIHOST19 = isBFIHOST19Descriptor(self.inputs['descriptor'], __VK__)
+            if isBFIHOST19 is None:
+                self.finished.emit("Could not calculate checksum.")
+                return
+            msg = None
+            if refv_float < 3.0 and isBFIHOST19:
+                msg = f"Installed ReFH2 version ({refv}) does not support BFIHOST19 Descriptors\n" \
+                      f"Please download and install the latest from the WHS Website."
+                self.finished.emit(msg)
+                return
+            if refv_float < 3.2 and self.inputs['engine version'] > 2.2:
+                msg = f"Installed ReFH2 version ({refv}) does not support engine version 2.3\n" \
+                      f"Please download and install the latest from the WHS Website or choose engine version 2.2."
+                self.finished.emit(msg)
+                return
+
+            durations = self.inputs['durations']
+            timesteps = self.inputs['timesteps']
+            if not durations:
+                self.inputs['durations'] = [None]
+                durations = [None]  # dummy entry
+        except Exception as e:
+            self.finished.emit(f"Error compiling arguments: {e}")
             return
 
-        durations = self.inputs['durations']
-        timesteps = self.inputs['timesteps']
-        if not durations:
-            self.inputs['durations'] = [None]
-            durations = [None]  # dummy entry
-
-        index = -1
-        for j, dur in enumerate(durations):
-            for i, (k, m) in enumerate(self.inputs['output hydrograph type'].items()):
-                index += 1
-                model = f'--model={m}'
-                outfile = '--outfile={0}_{1}.csv'.format(self.inputs['output file'], m)
-                self.inputs['output file final'] = outfile[10:]
-                args = [exe, infile, outfile, checksum, vendor, mode, returnperiods,
-                        country, model, seasonality, plotscale, area, reportoutputfolder,
-                        rainModel, engine, urbanArea]
-
-                if dur is not None:
-                    outfile = '--outfile={0}_{1}_{2}.csv'.format(self.inputs['output file'], m, dur.replace(':', '-'))
+        try:
+            index = -1
+            for j, dur in enumerate(durations):
+                for i, (k, m) in enumerate(self.inputs['output hydrograph type'].items()):
+                    index += 1
+                    model = f'--model={m}'
+                    outfile = '--outfile={0}_{1}.csv'.format(self.inputs['output file'], m)
                     self.inputs['output file final'] = outfile[10:]
-                    args[2] = outfile
-                    duration = '--duration={0}'.format(dur)
-                    timestep = '--timestep={0}'.format(timesteps[j])
-                    args.append(duration)
-                    args.append(timestep)
+                    args = [exe, infile, outfile, checksum, vendor, mode, returnperiods,
+                            country, model, seasonality, plotscale, area, reportoutputfolder,
+                            rainModel, engine, urbanArea]
 
-                if self.inputs['engine version'] > 2.2:
-                    if arf is not None:
-                        args.append(arf)
+                    if dur is not None:
+                        outfile = '--outfile={0}_{1}_{2}.csv'.format(self.inputs['output file'], m, dur.replace(':', '-'))
+                        self.inputs['output file final'] = outfile[10:]
+                        args[2] = outfile
+                        duration = '--duration={0}'.format(dur)
+                        timestep = '--timestep={0}'.format(timesteps[j])
+                        args.append(duration)
+                        args.append(timestep)
 
-                self.refh2Start.emit()
-                CREATE_NO_WINDOW = 0x08000000
-                proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                        creationflags=CREATE_NO_WINDOW)
-                proc.wait()
-                out, err = proc.communicate()
-                if out:
-                    msg = out.decode('utf-8')
-                    if re.findall(r"^\d*:", msg):
-                        try:
-                            code = int(re.findall(r"^\d*:", msg)[0][:-1])
-                            if code == 6040:
-                                self.processIntoTuflow(msg=f"WARNING {msg}", model=k, model_type=m, index=index, iter=i, iDur=j)
-                                continue
-                        except ValueError:
-                            self.finished.emit(msg)
-                    self.finished.emit(msg)
-                    return
-                else:
-                    self.processIntoTuflow(model=k, model_type=m, index=index, iter=i, iDur=j)
+                    if self.inputs['engine version'] > 2.2:
+                        if arf is not None:
+                            args.append(arf)
+
+                    self.refh2Start.emit()
+                    CREATE_NO_WINDOW = 0x08000000
+                    proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosec B603
+                                            creationflags=CREATE_NO_WINDOW)
+                    proc.wait()
+                    out, err = proc.communicate()
+                    if out:
+                        msg = out.decode('utf-8')
+
+                    if out:
+                        if re.findall(r"^\d*:", msg):
+                            try:
+                                code = int(re.findall(r"^\d*:", msg)[0][:-1])
+                                if code == 6040:
+                                    self.processIntoTuflow(msg=f"WARNING {msg}", model=k, model_type=m, index=index, iter=i, iDur=j)
+                                    continue
+                            except ValueError:
+                                self.finished.emit(msg)
+                                return
+                        self.finished.emit(msg)
+                        return
+                    else:
+                        self.processIntoTuflow(model=k, model_type=m, index=index, iter=i, iDur=j)
+        except Exception as e:
+            self.finished.emit(f'Error occurred running ReFH2 process: {e}')
+            return
         
     def processIntoTuflow(self, msg='', model=None, index=0, model_type=None, iter=0, iDur=0) -> None:
         """
@@ -532,35 +585,35 @@ class Refh2(QObject):
                     if gisOutput == Refh2.RF:
                         outfile = os.path.join(os.path.dirname(self.inputs['output file']),
                                                '2d_rf_{0}_R.shp'.format(name))
-                        fields.append(QgsField("Name", QVariant.String, len=100))
-                        fields.append(QgsField("f1", QVariant.Double, len=15, prec=5))
-                        fields.append(QgsField("f2", QVariant.Double, len=15, prec=5))
+                        fields.append(QgsField("Name", QT_STRING, len=100))
+                        fields.append(QgsField("f1", QT_DOUBLE, len=15, prec=5))
+                        fields.append(QgsField("f2", QT_DOUBLE, len=15, prec=5))
                         feat.setAttributes([self.inputs['rainfall name'], 1, 1])
                     elif gisOutput == Refh2.SA_RF:
                         outfile = os.path.join(os.path.dirname(self.inputs['output file']),
                                                '2d_sa_rf_{0}_R.shp'.format(name))
-                        fields.append(QgsField("Name", QVariant.String, len=100))
-                        fields.append(QgsField("Catchment_", QVariant.Double, len=15, prec=5))
-                        fields.append(QgsField("Rain_Gauge", QVariant.Double, len=15, prec=5))
-                        fields.append(QgsField("IL", QVariant.Double, len=15, prec=5))
-                        fields.append(QgsField("CL", QVariant.Double, len=15, prec=5))
+                        fields.append(QgsField("Name", QT_STRING, len=100))
+                        fields.append(QgsField("Catchment_", QT_DOUBLE, len=15, prec=5))
+                        fields.append(QgsField("Rain_Gauge", QT_DOUBLE, len=15, prec=5))
+                        fields.append(QgsField("IL", QT_DOUBLE, len=15, prec=5))
+                        fields.append(QgsField("CL", QT_DOUBLE, len=15, prec=5))
                         feat.setAttributes([self.inputs['rainfall name'], self.inputs['area'], 1., 0., 0.])
                     elif gisOutput == Refh2.SA:
                         outfile = os.path.join(os.path.dirname(self.inputs['output file']),
                                                '2d_sa_{0}_R.shp'.format(name))
-                        fields.append(QgsField("Name", QVariant.String, len=100))
+                        fields.append(QgsField("Name", QT_STRING, len=100))
                         feat.setAttributes([self.inputs['inflow name']])
                     elif gisOutput == Refh2.BC_2d:
                         outfile = os.path.join(os.path.dirname(self.inputs['output file']),
                                                '2d_rf_{0}_L.shp'.format(name))
-                        fields.append(QgsField("Type", QVariant.String, len=2))
-                        fields.append(QgsField("Flags", QVariant.String, len=3))
-                        fields.append(QgsField("Name", QVariant.String, len=100))
-                        fields.append(QgsField("f", QVariant.Double, len=15, prec=5))
-                        fields.append(QgsField("d", QVariant.Double, len=15, prec=5))
-                        fields.append(QgsField("td", QVariant.Double, len=15, prec=5))
-                        fields.append(QgsField("a", QVariant.Double, len=15, prec=5))
-                        fields.append(QgsField("b", QVariant.Double, len=15, prec=5))
+                        fields.append(QgsField("Type", QT_STRING, len=2))
+                        fields.append(QgsField("Flags", QT_STRING, len=3))
+                        fields.append(QgsField("Name", QT_STRING, len=100))
+                        fields.append(QgsField("f", QT_DOUBLE, len=15, prec=5))
+                        fields.append(QgsField("d", QT_DOUBLE, len=15, prec=5))
+                        fields.append(QgsField("td", QT_DOUBLE, len=15, prec=5))
+                        fields.append(QgsField("a", QT_DOUBLE, len=15, prec=5))
+                        fields.append(QgsField("b", QT_DOUBLE, len=15, prec=5))
                         feat.setAttributes(['QT', "", self.inputs['inflow name'], 0., 0., 0., 0., 0.])
                     elif gisOutput == Refh2.BC_1d:
                         if self.inputs['gis geometry'] == QgsWkbTypes.PointGeometry:
@@ -569,10 +622,10 @@ class Refh2(QObject):
                         else:
                             outfile = os.path.join(os.path.dirname(self.inputs['output file']),
                                                    '1d_bc_{0}_R.shp'.format(name))
-                        fields.append(QgsField("Type", QVariant.String, len=2))
-                        fields.append(QgsField("Flags", QVariant.String, len=6))
-                        fields.append(QgsField("Name", QVariant.String, len=50))
-                        fields.append(QgsField("Descriptio", QVariant.String, len=250))
+                        fields.append(QgsField("Type", QT_STRING, len=2))
+                        fields.append(QgsField("Flags", QT_STRING, len=6))
+                        fields.append(QgsField("Name", QT_STRING, len=50))
+                        fields.append(QgsField("Descriptio", QT_STRING, len=250))
                         feat.setAttributes(['QT', "", self.inputs['inflow name'], ""])
                     writer = QgsVectorFileWriter(outfile, "UTF-8", fields, self.inputs['gis geometry'],
                                                  self.inputs['crs'], driverName="ESRI Shapefile")
@@ -592,13 +645,16 @@ class Refh2(QObject):
         self.locatingExe.emit()
         
         # does the user have a license - does not check if current
-        key = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Components"
-        hKey = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key)
-        for i in range(winreg.QueryInfoKey(hKey)[0]):
-            hKey2 = winreg.OpenKey(hKey, winreg.EnumKey(hKey, i))
-            if winreg.QueryInfoKey(hKey2)[1] == 1:  # only one value
-                if 'refh2.exe' == os.path.basename(winreg.EnumValue(hKey2, 0)[1].lower()):
-                    return '{0}{1}RefH2CLI.exe'.format(os.path.dirname(winreg.EnumValue(hKey2, 0)[1]), os.path.sep)
+        try:
+            key = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Components"
+            hKey = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key)
+            for i in range(winreg.QueryInfoKey(hKey)[0]):
+                hKey2 = winreg.OpenKey(hKey, winreg.EnumKey(hKey, i))
+                if winreg.QueryInfoKey(hKey2)[1] == 1:  # only one value
+                    if 'refh2.exe' == os.path.basename(winreg.EnumValue(hKey2, 0)[1].lower()):
+                        return '{0}{1}RefH2CLI.exe'.format(os.path.dirname(winreg.EnumValue(hKey2, 0)[1]), os.path.sep)
+        except Exception as e:
+            return f'Unexpected error occurred locating ReFH2.exe - {e}'
         
         return "Error: Cannot Find ReFH2.exe"
 
