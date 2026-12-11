@@ -9,8 +9,7 @@ jobs:
 
   bandit_checks:
     # run bandit security checks
-    #  - required for QGIS plugin upload. This should be checked manually for the entire plugin
-    #    prior to any QGIS plugin uploading, but pytuflow shouldn't be causing any surprises
+    #  - required for QGIS plugin upload.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
