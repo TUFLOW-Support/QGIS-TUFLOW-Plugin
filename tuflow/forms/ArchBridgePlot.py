@@ -12,7 +12,7 @@ from qgis.PyQt import QtCore, QtGui, QtWidgets
 
 
 
-from ..compatibility_routines import QT_SIZE_POLICY_MINIMUM, QT_SIZE_POLICY_EXPANDING
+from ..compatibility_routines import QT_SIZE_POLICY_MINIMUM, QT_SIZE_POLICY_EXPANDING, QT_LAYOUT_SET_FIXED_SIZE
 
 
 class Ui_BridgePlot(object):
@@ -25,7 +25,7 @@ class Ui_BridgePlot(object):
         self.plotLayout.setObjectName("plotLayout")
         self.gridLayout.addLayout(self.plotLayout, 0, 0, 1, 1)
         self.horizontalLayout = QtWidgets.QHBoxLayout()
-        self.horizontalLayout.setSizeConstraint(QtWidgets.QLayout.SetFixedSize)
+        self.horizontalLayout.setSizeConstraint(QT_LAYOUT_SET_FIXED_SIZE)
         self.horizontalLayout.setObjectName("horizontalLayout")
         spacerItem = QtWidgets.QSpacerItem(40, 20, QT_SIZE_POLICY_EXPANDING, QT_SIZE_POLICY_MINIMUM)
         self.horizontalLayout.addItem(spacerItem)
