@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submdules: recursive
+          submodules: recursive
       - name: Setup QGIS Ubuntu
         run: |
           sudo apt-get update
