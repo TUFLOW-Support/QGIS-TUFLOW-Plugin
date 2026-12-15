@@ -268,3 +268,45 @@ jobs:
             | tee ~/create_plugin_dir.py
           conda run -n qgis328 python ~/create_plugin_dir.py
           cp -r tuflow ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins
+
+      - name: Run TUFLOW Viewer V2 tests
+        run: |
+          export PYTHONPATH=$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins:$PYTHONPATH
+          export QT_QPA_PLATFORM=offscreen
+          cd ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/tuflow
+          conda run -n qgis328 python test/run_viewer_tests.py
+
+      - name: Run alg tests
+        run: |
+          export PYTHONPATH=$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins:$PYTHONPATH
+          export QT_QPA_PLATFORM=offscreen
+          cd ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/tuflow
+          conda run -n qgis328 python -m unittest discover test.alg
+
+      - name: Run ARR legacy tests
+        run: |
+          export PYTHONPATH=$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins:$PYTHONPATH
+          export QT_QPA_PLATFORM=offscreen
+          cd ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/tuflow
+          conda run -n qgis328 python -m unittest discover test.arr
+
+      - name: Run FV Tides (legacy viewer) tests
+        run: |
+          export PYTHONPATH=$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins:$PYTHONPATH
+          export QT_QPA_PLATFORM=offscreen
+          cd ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/tuflow
+          conda run -n qgis328 python -m unittest discover test.fv_tides
+
+      - name: Run grid tests
+        run: |
+          export PYTHONPATH=$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins:$PYTHONPATH
+          export QT_QPA_PLATFORM=offscreen
+          cd ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/tuflow
+          conda run -n qgis328 python -m unittest discover test.grid
+
+      - name: Run 1d integrity tool tests
+        run: |
+          export PYTHONPATH=$HOME/.local/share/QGIS/QGIS3/profiles/default/python/plugins:$PYTHONPATH
+          export QT_QPA_PLATFORM=offscreen
+          cd ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/tuflow
+          conda run -n qgis328 python -m unittest discover test.integrity_tool
