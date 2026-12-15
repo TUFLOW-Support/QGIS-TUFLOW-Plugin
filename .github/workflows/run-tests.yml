@@ -239,16 +239,17 @@ jobs:
 
       - name: Create QGIS environment
         run: |
-          conda create -y -n qgis328 --override-channels -c conda-forge python=3.9 qgis=3.28.1 shapely geopandas
+          conda create -y -n qgis328 --override-channels -c conda-forge python=3.9 qgis=3.28.1
 
       - name: Add dependencies
         run: |
-          conda install -n qgis328 pandas numpy netcdf4 matplotlib
+          conda install -n qgis328 --override-channels -c conda-forge geopandas netcdf4 matplotlib
 
       - name: Check PyQGIS import
         run: |
           conda run -n qgis328 python --version
-          conda run -n qgis328 python <<'PY'
+          conda activate qgis328
+          python <<'PY'
           from qgis.core import QgsApplication, Qgis
 
           argv = [b'tests', b'-platform', b'offscreen']
@@ -258,7 +259,8 @@ jobs:
           PY
       - name: Setup QGIS TUFLOW Plugin
         run: |
-          conda run -n qgis328 python <<'PY'
+          conda activate qgis328
+          python <<'PY'
           from pathlib import Path
 
           p = Path.home() / ".local/share/QGIS/QGIS3/profiles/default/python/plugins"
