@@ -230,6 +230,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - uses: conda-incubator/setup-miniconda@v3
         with:
@@ -237,8 +239,11 @@ jobs:
 
       - name: Create QGIS environment
         run: |
-          conda create -y -n qgis328 --override-channels -c conda-forge \
-            python=3.9 qgis=3.28.1 pandas geopandas numpy netcdf4 shapely
+          conda create -y -n qgis328 -c conda-forge python=3.9 qgis=3.28.1
+
+      - name: Add dependencies
+        run: |
+          conda install -n qgis328 pandas geopandas numpy netcdf4 shapely matplotlib
 
       - name: Check PyQGIS import
         run: |
