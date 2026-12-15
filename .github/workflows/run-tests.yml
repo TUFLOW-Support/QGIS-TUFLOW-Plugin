@@ -248,6 +248,7 @@ jobs:
       - name: Check PyQGIS import
         run: |
           conda run -n qgis328 python --version
+          conda init
           conda activate qgis328
           python <<'PY'
           from qgis.core import QgsApplication, Qgis
@@ -260,6 +261,7 @@ jobs:
       - name: Setup QGIS TUFLOW Plugin
         run: |
           conda activate qgis328
+          conda init
           python <<'PY'
           from pathlib import Path
 
