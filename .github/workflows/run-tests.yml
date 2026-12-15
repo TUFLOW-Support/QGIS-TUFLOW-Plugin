@@ -248,24 +248,23 @@ jobs:
       - name: Check PyQGIS import
         run: |
           conda run -n qgis328 python --version
-          conda init
-          conda activate qgis328
-          python <<'PY'
-          from qgis.core import QgsApplication, Qgis
+          printf '%s\n' \
+            'from qgis.core import QgsApplication, Qgis' \
+            'argv = [b'tests', b'-platform', b'offscreen']' \
+            'app = QgsApplication(argv, True)' \
+            'app.initQgis()' \
+            'print(Qgis.QGIS_VERSION)' \
+            | tee ~/init_qgis.py
+          conda run -n qgis328 python ~/init_qgis.py
 
-          argv = [b'tests', b'-platform', b'offscreen']
-          app = QgsApplication(argv, True)
-          app.initQgis()
-          print(Qgis.QGIS_VERSION)
-          PY
       - name: Setup QGIS TUFLOW Plugin
         run: |
-          conda activate qgis328
-          conda init
-          python <<'PY'
-          from pathlib import Path
-
-          p = Path.home() / ".local/share/QGIS/QGIS3/profiles/default/python/plugins"
-          p.mkdir(parents=True, exist_ok=True)
-          PY
+          printf '%s\n' \
+            'from pathlib import Path' \
+            'p = Path.home() / ".local/share/QGIS/QGIS3/profiles/default/python/plugins"' \
+            'p.mkdir(parents=True, exist_ok=True)' \
+            'if p.exists():' \
+            '    print(f"Successfully created {p}")' \
+            | tee ~/create_plugin_dir.py
+          conda run -n qgis328 python ~/create_plugin_dir.py
           cp -r tuflow ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins
