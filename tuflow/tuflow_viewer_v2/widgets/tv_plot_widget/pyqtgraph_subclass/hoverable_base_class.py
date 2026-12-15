@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import numpy as np
 
 from qgis.PyQt.QtCore import QPointF, QRectF, pyqtSignal, Qt

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import typing
 
 import numpy as np
@@ -19,7 +21,7 @@ if typing.TYPE_CHECKING:
 SPECTRAL_R = [(43, 131, 186), (171, 221, 164), (255, 255, 191), (253, 174, 97), (215, 25, 28)]
 
 
-ColourCurveInputType = typing.Iterable[str | typing.Iterable[int | float]] | typing.Iterable[QColor]
+ColourCurveInputType = 'typing.Iterable[str | typing.Iterable[int | float]] | typing.Iterable[QColor]'
 
 
 class ColourCurve:

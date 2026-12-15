@@ -583,7 +583,7 @@ class PopulateARRDockFromjson:
             self.populate_inputs_single(self.pytuflow_jsons[0])
         else:
             self.log(
-                f"Populating dock from {len(self.pytuflow_jsons)} json config files: {',\n'.join(json_paths)}. \nUsing {json_paths[0]} to populate all shared parameters.",
+                "Populating dock from {0} json config files: {1}. \nUsing {2} to populate all shared parameters.".format(len(self.pytuflow_jsons), ',\n'.join(json_paths), json_paths[0]),
                 level='warning')
             self.populate_inputs_multi(self.pytuflow_jsons)
 

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from pathlib import Path
 
 from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox
@@ -124,10 +126,9 @@ class FVBCTide(FVBCTideBase, TimeSeriesMixin):
                 f = QgsFeature()
                 f.setFields(lyr.fields())
                 f.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(*pt[1:].tolist())))
-                f.setAttributes([f'{label}_pt_{i}', pt[0], 'BC_NS', 'H_'])
+                f.setAttributes([f'{label}_pt_{i}', float(pt[0]), 'BC_NS', 'H_'])
                 feats.append(f)
 
-        lyr.dataProvider().truncate()
         success, _ = lyr.dataProvider().addFeatures(feats)
         if not success:
             error = lyr.dataProvider().lastError()

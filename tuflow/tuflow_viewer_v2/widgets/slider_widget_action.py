@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import numpy as np
 from qgis.PyQt.QtWidgets import QSlider, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QWidgetAction, QDoubleSpinBox
 from qgis.PyQt.QtCore import pyqtSignal

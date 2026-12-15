@@ -23,8 +23,11 @@ from tuflow.utils.project import ProjectConfig
 
 
 # Initialise the templates
-_manager = pt.project.TemplateManager(engine_type='fv')
-_manager.init_cache(force=False)
+if sys.version_info >= (3, 11):
+    _manager = pt.project.TemplateManager(engine_type='fv')
+    _manager.init_cache(force=False)
+else:
+    _manager = None
 
 # Initialise the defaults
 try:
@@ -247,6 +250,9 @@ class CreateFVProject(QgsProcessingAlgorithm):
         self.addParameter(param)
 
     def processAlgorithm(self, parameters: dict[str | None, Any], context: QgsProcessingContext, feedback: QgsProcessingFeedback | None) -> dict[str, Any]:
+        if sys.version_info < (3, 11):
+            feedback.reportError('Create Project requires Python 3.11 or later')
+            return {}
         multi_feedback = QgsProcessingMultiStepFeedback(7, feedback)
         multi_feedback.setCurrentStep(0)
 

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.PyQt.QtWidgets import (QWidget, QBoxLayout, QComboBox, QLabel, QVBoxLayout, QHBoxLayout, QRadioButton,
                                  QButtonGroup, QSpinBox)
 from qgis.gui import QgsCollapsibleGroupBox

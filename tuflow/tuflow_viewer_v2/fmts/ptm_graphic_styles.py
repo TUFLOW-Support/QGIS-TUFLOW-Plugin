@@ -1,5 +1,7 @@
 """Hard coded styles for particles drawn as graphics, replicating QGIS_Styles/particles/*.qml.
 All the markers are 2 mm circles. A symbol is (fill colour, outline colour, outline width in mm) with RGB colours."""
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 
 import numpy as np

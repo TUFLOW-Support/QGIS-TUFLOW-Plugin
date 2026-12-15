@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.core import QgsFeature
 
 from .tvoutput import FeatureLocation

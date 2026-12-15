@@ -1,4 +1,6 @@
 """Short names and units for the plot axis labels, and the builder that combines them into a label."""
+from __future__ import annotations
+
 import re
 
 # (data type pattern, short name, metric units, imperial units)

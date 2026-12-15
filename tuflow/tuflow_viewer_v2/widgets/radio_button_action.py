@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.PyQt.QtWidgets import QWidgetAction, QRadioButton, QWidget, QHBoxLayout, QSpacerItem, QLabel
 from qgis.PyQt.QtGui import QPalette, QIcon, QMouseEvent
 from qgis.PyQt.QtCore import QEvent, pyqtSignal, QTimer

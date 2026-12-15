@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.PyQt.QtCore import QPointF
 from tuflow.pyqtgraph import PlotWidget, AxisItem, ViewBox
 from tuflow.compatibility_routines import QT_RIGHT_BUTTON

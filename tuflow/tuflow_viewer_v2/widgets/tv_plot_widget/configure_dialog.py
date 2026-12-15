@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import typing
 from copy import copy
 from dataclasses import dataclass

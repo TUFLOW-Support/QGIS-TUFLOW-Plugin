@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.PyQt.QtWidgets import QToolBar, QComboBox, QWidget, QLabel, QHBoxLayout, QMenu
 from qgis.PyQt.QtCore import QSize, pyqtSignal, QSettings
 from qgis.PyQt.QtGui import QIcon

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.PyQt.QtWidgets import QLabel
 from qgis.PyQt.QtCore import pyqtSignal
 from qgis.PyQt.QtGui import QMouseEvent

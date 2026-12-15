@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from datetime import datetime, timezone, timedelta
 
 import numpy as np

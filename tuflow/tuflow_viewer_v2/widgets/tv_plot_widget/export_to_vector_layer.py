@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import typing
 
 from qgis.core import (QgsVectorFileWriter, QgsVectorLayer, QgsField, QgsApplication, QgsProject,

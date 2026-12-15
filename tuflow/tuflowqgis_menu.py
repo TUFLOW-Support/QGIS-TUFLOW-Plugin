@@ -64,15 +64,21 @@ try:
 except Exception:
     pass  # nosec B110
 
-try:
-    from .swangis.swangis.ui import *
+from qgis.core import Qgis
+if Qgis.QGIS_VERSION_INT < 33413:  # 3.34.13
+    swan_qgis_min_req = False
+    swangisSupported = False
+else:
+    swan_qgis_min_req = True
+    try:
+        from .swangis.swangis.ui import *
 
-    swangisSupported = True
-except ImportError:
-    swangisSupported = False
-except Exception as e:
-    swangisSupported = False
-    QMessageBox.warning(None, 'TUFLOW Plugin', 'Error loading swangis tools: {0}'.format(e))
+        swangisSupported = True
+    except ImportError:
+        swangisSupported = False
+    except Exception as e:
+        swangisSupported = False
+        QMessageBox.warning(None, 'TUFLOW Plugin', 'Error loading swangis tools: {0}'.format(e))
 
 from tuflow.tuflow_viewer_v2.tvinstance import create_viewer
 from tuflow.tuflow_viewer_v2.widgets.settings.tv_options_dialog import TVOptionsDialog
@@ -1415,6 +1421,9 @@ class tuflowqgis_menu:
             else:
                 self.builderUI.dockWidget.setVisible(True)
         else:
+            if not swan_qgis_min_req:
+                QMessageBox.information(self.iface.mainWindow(), 'TUFLOW Plugin', f'Unable to load SWAN GIS Tools, QGIS 3.34.13 or later is required')
+                return
             if swan_missing_dependencies:
                 msg = '</li><li>'.join(swan_missing_dependencies)
                 QMessageBox.information(self.iface.mainWindow(), 'TUFLOW Plugin',
@@ -1434,6 +1443,9 @@ class tuflowqgis_menu:
             else:
                 self.processingUI.dockWidget.setVisible(True)
         else:
+            if not swan_qgis_min_req:
+                QMessageBox.information(self.iface.mainWindow(), 'TUFLOW Plugin', f'Unable to load SWAN GIS Tools, QGIS 3.34.13 or later is required')
+                return
             if swan_missing_dependencies:
                 msg = '</li><li>'.join(swan_missing_dependencies)
                 QMessageBox.information(self.iface.mainWindow(), 'TUFLOW Plugin',

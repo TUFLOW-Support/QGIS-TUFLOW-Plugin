@@ -56,8 +56,8 @@ if Qgis.QGIS_VERSION_INT < 31030:
 	spatial_database_option = False
 
 if Qgis.QGIS_VERSION_INT < 33000:
-	AREA_SQUARE_DEGREES = QgsUnitTypes.AreaUnit.SquareDegrees
-	AREA_SQUARE_METERS = QgsUnitTypes.AreaUnit.SquareMeters
+	AREA_SQUARE_DEGREES = QgsUnitTypes.AreaUnit.AreaSquareDegrees
+	AREA_SQUARE_METERS = QgsUnitTypes.AreaUnit.AreaSquareMeters
 else:
 	AREA_SQUARE_DEGREES = Qgis.AreaUnit.SquareDegrees
 	AREA_SQUARE_METERS = Qgis.AreaUnit.SquareMeters

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.core import QgsProcessingParameterEnum, QgsProcessingParameterDefinition, Qgis, QgsProcessingContext
 from qgis.gui import QgsGui, QgsAbstractProcessingParameterWidgetWrapper, QgsProcessingParameterWidgetFactoryInterface
 

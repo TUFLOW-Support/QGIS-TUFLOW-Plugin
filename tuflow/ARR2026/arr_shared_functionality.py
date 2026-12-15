@@ -2,6 +2,7 @@
 Script containing any shared functions or variables that are used across multiple scripts for the ARR2026 tool.
 Used to avoid code duplication.
 """
+from __future__ import annotations
 
 import json
 import re

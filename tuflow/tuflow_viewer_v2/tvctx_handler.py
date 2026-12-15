@@ -1,8 +1,9 @@
+from __future__ import annotations
+
 from pathlib import Path
 
 from qgis.PyQt.QtCore import Qt
-from qgis.PyQt.QtWidgets import QApplication, QMenu
-from qgis.PyQt.QtGui import QAction
+from qgis.PyQt.QtWidgets import QApplication, QMenu, QAction
 try:
     from qgis.PyQt.QtGui import QActionGroup
 except ImportError:  # Qt5
@@ -30,6 +31,13 @@ import logging
 logger = logging.getLogger('tuflow_viewer')
 
 
+if Qgis.QGIS_VERSION_INT < 33000:
+    from qgis.core import QgsWkbTypes
+    QGIS_LINE_GEOMETRY = QgsWkbTypes.GeometryType.LineGeometry
+else:
+    QGIS_LINE_GEOMETRY = Qgis.GeometryType.Line
+
+
 def is_fv_bc_tide_nc(layer: QgsMapLayer) -> bool:
     if layer is None or layer.type() != QgsMapLayer.VectorLayer:
         return False
@@ -40,10 +48,7 @@ def is_fv_bc_tide_nc(layer: QgsMapLayer) -> bool:
         return False
     if layer.type() == QgsMapLayer.VectorLayer:
         p = TuflowPath(layer.dataProvider().dataSourceUri())
-        if Qgis.QGIS_VERSION_INT >= 33000:
-            isline = layer.geometryType() == Qgis.GeometryType.Line
-        else:
-            isline = layer.geometryType() == Qgis.QgsWkbTypes.LineGeometry
+        isline = layer.geometryType() == QGIS_LINE_GEOMETRY
         lyrname = layer.name() if p.name.startswith('memory?') else p.lyrname
         return lyrname and lyrname.lower().startswith('2d_ns') and isline
     return False
@@ -59,10 +64,7 @@ def is_2d_lp_layer(layer: QgsMapLayer) -> bool:
         return False
     if layer.type() == QgsMapLayer.VectorLayer:
         p = TuflowPath(layer.dataProvider().dataSourceUri())
-        if Qgis.QGIS_VERSION_INT >= 33000:
-            isline = layer.geometryType() == Qgis.GeometryType.Line
-        else:
-            isline = layer.geometryType() == Qgis.QgsWkbTypes.LineGeometry
+        isline = layer.geometryType() == QGIS_LINE_GEOMETRY
         return isline
     return False
 

@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+import logging
 import re
 import tempfile
 from dataclasses import dataclass, field
@@ -19,6 +22,9 @@ DEFAULT_DATETIME_FORMAT = '%d/%m/%Y %H:%M:%S'
 DEFAULT_RELATIVE_FORMAT = '%H:%M:%S'
 NORTH_ARROW = ':/images/north_arrows/layout_default_north_arrow.svg'
 EDGE_MARGIN = 2.  # mm between the page edge and the layout items
+
+
+logger = logging.getLogger('tuflow-viewer')
 
 
 def format_datetime(dt: datetime, fmt: str) -> str:
@@ -265,9 +271,12 @@ class MapLayout:
         legend.setLegendFilterByMapEnabled(True)
         legend.setTitle(style.text)
         self._style_item(legend, style)
-        for s in (QgsLegendStyle.Style.Title, QgsLegendStyle.Style.Group, QgsLegendStyle.Style.Subgroup,
-                  QgsLegendStyle.Style.SymbolLabel):
-            legend.rstyle(s).setTextFormat(text_format(style))
+        if Qgis.QGIS_VERSION_INT >= 33000:
+            for s in (QgsLegendStyle.Style.Title, QgsLegendStyle.Style.Group, QgsLegendStyle.Style.Subgroup,
+                    QgsLegendStyle.Style.SymbolLabel):
+                legend.rstyle(s).setTextFormat(text_format(style))
+        else:
+            logger.warning('Setting legend text style requires QGIS 3.30+, skipping...')
         self.layout.addLayoutItem(legend)
         legend.adjustBoxSize()
         self.set_position(legend, style.position)

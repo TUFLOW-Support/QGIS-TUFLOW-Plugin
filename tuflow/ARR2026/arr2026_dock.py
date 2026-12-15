@@ -666,7 +666,7 @@ class Arr2026Dock(QDockWidget, Ui_arr2026):
             message = f"Added {feature_count} catchment(s) to the catchments table from layer '{layer.name()}'."
             num_duplicates = len(duplicates)
             if num_duplicates > 0:
-                message += f" Skipped {num_duplicates} catchment(s) already present in the table: \n {', \n'.join(map(str, duplicates))}."
+                message += " Skipped {0} catchment(s) already present in the table: \n {1}.".format(num_duplicates, ', \n'.join(map(str, duplicates)))
             self._log_info(message)
 
     # ------------------------------------------------------------------

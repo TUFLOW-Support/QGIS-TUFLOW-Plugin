@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import re
 from qgis.PyQt.QtWidgets import QWidget, QHBoxLayout, QSpacerItem, QMenu, QApplication
 from qgis.PyQt.QtGui import QIcon, QMouseEvent, QColor

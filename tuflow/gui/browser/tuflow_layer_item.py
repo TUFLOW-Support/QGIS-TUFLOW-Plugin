@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.core import Qgis, QgsDataItem, QgsLayerItem, QgsFieldsItem
 from qgis.PyQt import QtGui, QtWidgets
 

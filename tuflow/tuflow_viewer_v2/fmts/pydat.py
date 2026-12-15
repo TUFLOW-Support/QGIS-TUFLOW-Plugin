@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.core import QgsMeshLayer, QgsMeshDataProvider
 
 from tuflow.pt.pytuflow._outputs.pymesh import PyDAT as PyDATBase

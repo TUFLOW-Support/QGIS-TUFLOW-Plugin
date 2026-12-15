@@ -3,7 +3,28 @@
 All of these are ``StrEnum``s, so members compare equal to (and hash like) the plain strings that were
 previously used. Code, project files and tests that still use the raw strings keep working.
 """
-from enum import StrEnum
+import sys
+
+if sys.version_info < (3, 11):
+    from enum import Enum
+    class StrEnum(str, Enum):
+
+        def __str__(self) -> str:
+            if self._value_ is not None:
+                return self._value_
+            return self.global_str()
+
+        def global_str(self):
+            """
+            use enum_name instead of class.enum_name
+            """
+            if self._name_ is None:
+                cls_name = self.__class__.__name__
+                return "%s(%r)" % (cls_name, self._value_)
+            else:
+                return self._name_
+else:
+    from enum import StrEnum
 
 
 class PlotType(StrEnum):

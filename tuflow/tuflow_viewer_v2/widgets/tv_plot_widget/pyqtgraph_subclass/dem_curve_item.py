@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.PyQt.QtCore import QRectF
 from qgis.PyQt.QtGui import QColor
 

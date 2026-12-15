@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.PyQt.QtWidgets import QWidget, QCheckBox, QLabel, QSpinBox, QComboBox, QSpacerItem
 
 from .action import DepthAverageWidget, DepthAverageWidgetAction

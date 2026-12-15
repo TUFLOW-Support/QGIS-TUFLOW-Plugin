@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.PyQt.QtWidgets import (QWidget, QCheckBox, QComboBox, QSpacerItem, QSpinBox, QLabel,
                                  QToolButton)
 

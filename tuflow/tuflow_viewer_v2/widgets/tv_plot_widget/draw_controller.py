@@ -1,11 +1,13 @@
+from __future__ import annotations
+
 import typing
 from logging import getLogger
 
 from qgis.core import QgsFields, QgsFeature, QgsField, QgsVectorLayer, QgsProject, QgsGeometry, Qgis
 from qgis.utils import iface
-from qgis.gui import QgsVectorLayerSaveAsDialog, QgsVertexMarker, QgsRubberBand
+from qgis.gui import QgsVertexMarker, QgsRubberBand
 from qgis.PyQt.QtCore import QMetaType
-from qgis.PyQt.QtGui import QAction
+from qgis.PyQt.QtWidgets import QAction
 from qgis.PyQt.QtWidgets import QInputDialog
 
 from ..drawn_item_action import DrawnItemAction
@@ -20,6 +22,13 @@ if typing.TYPE_CHECKING:
     from .base_plot_widget import TVPlotWidget
     from .exporter import PlotExporter
     from ..plot_window import PlotWindow
+
+if Qgis.QGIS_VERSION_INT >= 33200:
+    from qgis.gui import QgsVectorLayerSaveAsDialog
+else:
+    QgsVectorLayerSaveAsDialog = None
+
+from tuflow.compatibility_routines import QT_STRING
 
 
 logger = getLogger('tuflow_viewer')
@@ -418,7 +427,9 @@ class DrawController:
         features = []
         for map_item in self.drawn_items(geom):
             feature = QgsFeature()
-            feature.setFields(QgsFields([QgsField('Colour', QMetaType.Type.QString, len=8)]))
+            fields = QgsFields()
+            fields.append(QgsField('Colour', QT_STRING, len=8))
+            feature.setFields(fields)
             if geom == 'marker':
                 feature.setGeometry(QgsGeometry.fromPointXY(map_item.center()))
             else:

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import logging
 from qgis.core import QgsApplication, Qgis
 from qgis.utils import iface

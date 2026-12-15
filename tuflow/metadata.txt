@@ -5,7 +5,7 @@
 
 [general]
 name=TUFLOW
-qgisMinimumVersion=3.6
+qgisMinimumVersion=3.28
 qgisMaximumVersion=4.99
 supportsQt6=yes
 description=A collection of utilities for TUFLOW flood and coastal simulation in QGIS
@@ -13,7 +13,7 @@ about=A collection of utilities for TUFLOW flood and coastal simulation in QGIS.
       Includes visualisation of results / inputs
       Editing tools
       Styling tools
-version=2027.0.0-dev.6
+version=2027.0.0-dev.7
 author=Phillip Ryan, Ellis Symons, Pavlina Monhartova
 email=support@tuflow.com
 

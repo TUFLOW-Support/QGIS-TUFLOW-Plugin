@@ -4,6 +4,8 @@ A ``Selection`` is an ordered collection of immutable ``SelectionItem``s (unique
 How a feature of a viewer layer is turned into a plot location is defined by
 ``TuflowViewerOutput.selection_location``.
 """
+from __future__ import annotations
+
 import json
 import typing
 from dataclasses import dataclass
@@ -21,6 +23,25 @@ if typing.TYPE_CHECKING:
     from .fmts.tvoutput import TuflowViewerOutput
 
 SELECTION_ID_PREFIX = 'TUFLOW-VIEWER::'
+
+
+if Qgis.QGIS_VERSION_INT < 33000:
+    from qgis.core import QgsWkbTypes
+    QGIS_POINT_GEOMETRY = QgsWkbTypes.GeometryType.PointGeometry
+    QGIS_LINE_GEOMETRY = QgsWkbTypes.GeometryType.LineGeometry
+    QGIS_POLYGON_GEOMETRY = QgsWkbTypes.GeometryType.PolygonGeometry
+else:
+    QGIS_POINT_GEOMETRY = Qgis.GeometryType.Point
+    QGIS_LINE_GEOMETRY = Qgis.GeometryType.Line
+    QGIS_POLYGON_GEOMETRY = Qgis.GeometryType.Polygon
+
+
+_GEOMETRY_TYPES = {
+    QGIS_LINE_GEOMETRY: FeatureGeometry.LINE,
+    QGIS_POINT_GEOMETRY: FeatureGeometry.POINT,
+    QGIS_POLYGON_GEOMETRY: FeatureGeometry.POLYGON,
+}
+
 
 
 @dataclass(frozen=True)
@@ -43,12 +64,12 @@ class SelectionItem:
 
 
 def geom_extract(geom: QgsGeometry) -> list:
-    if geom.type() == Qgis.GeometryType.Point:
+    if geom.type() == QGIS_POINT_GEOMETRY:
         p = geom.asMultiPoint()[0] if geom.isMultipart() else geom.asPoint()
         return [p.x(), p.y()]
-    elif geom.type() == Qgis.GeometryType.Line:
+    elif geom.type() == QGIS_LINE_GEOMETRY:
         return [[p.x(), p.y()] for p in geom.asMultiPolyline()[0]] if geom.isMultipart() else [[p.x(), p.y()] for p in geom.asPolyline()]
-    elif geom.type() == Qgis.GeometryType.Polygon:
+    elif geom.type() == QGIS_POLYGON_GEOMETRY:
         return [[p.x(), p.y()] for x in geom.asMultiPolygon()[0] for p in x] if geom.isMultipart() else [[p.x(), p.y()] for x in geom.asPolygon() for p in x]
     return []
 
@@ -68,11 +89,7 @@ def _viewer_output(lyr: QgsVectorLayer | None, output_by_id) -> 'tuple[TuflowVie
 class Selection:
     """Ordered collection of unique ``SelectionItem``s, optionally created from features of a vector layer."""
 
-    _GEOMETRY_TYPES = {
-        Qgis.GeometryType.Line: FeatureGeometry.LINE,
-        Qgis.GeometryType.Point: FeatureGeometry.POINT,
-        Qgis.GeometryType.Polygon: FeatureGeometry.POLYGON,
-    }
+    _GEOMETRY_TYPES = _GEOMETRY_TYPES
 
     def __init__(self, lyr: QgsVectorLayer | None = None, feats: typing.Iterable[QgsFeature] = (),
                  output_by_id: typing.Callable[[str], 'TuflowViewerOutput | None'] = lambda _: None):

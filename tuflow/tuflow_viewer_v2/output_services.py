@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+
 class OutputServices:
     """What an output needs from the viewer: the settings, the registry of loaded outputs and the temporal state.
 

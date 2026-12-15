@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import os
 import shutil
@@ -109,7 +111,7 @@ class XMDF(XMDFBase, MeshMixin, QgisMeshAPIMixin):
         if not lyr or not lyr.isValid():
             logger.error('Mesh layer for XMDF output not found in project: {0}'.format(d['name']))
             raise ValueError('Mesh layer not found in project')
-        logger.debug(f'loading XMDF from path: {d['fpath']}, {d['2dm']}')
+        logger.debug(f'loading XMDF from path: {d["fpath"]}, {d["2dm"]}')
         xmdf = XMDF(cls._abs_path(d['fpath']), cls._abs_path(d['2dm']), layer=lyr)
         xmdf.id = d['id']
         xmdf.duplicated_outputs = [QgsProject.instance().mapLayer(x) for x in d['duplicated'] if QgsProject.instance().mapLayer(x)]

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.PyQt.QtCore import QSettings, QModelIndex, QItemSelection
 from qgis.PyQt.QtWidgets import QDialog, QWidget, QTextBrowser, QVBoxLayout, QBoxLayout
 from qgis.PyQt.QtGui import QResizeEvent, QMoveEvent, QStandardItemModel, QStandardItem, QIcon

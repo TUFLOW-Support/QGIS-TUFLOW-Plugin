@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import numpy as np
 from qgis.PyQt.QtCore import QRectF, Qt
 from qgis.PyQt.QtGui import QColor, QFont, QFontMetrics, QLinearGradient, QBrush, QPen

@@ -1,10 +1,12 @@
+from __future__ import annotations
+
 import json
 import re
 import typing
 
 from qgis.gui import QgsGui, QgsMessageBar
-from qgis.PyQt.QtWidgets import QWidget, QMenu, QTreeWidgetItem
-from qgis.PyQt.QtGui import QAction, QColor
+from qgis.PyQt.QtWidgets import QWidget, QMenu, QTreeWidgetItem, QAction
+from qgis.PyQt.QtGui import QColor
 
 from .processing_parameter_json import (QgsProcessingParameterJson, JsonWidget, 
                                         JsonWidgetFactory, JsonWidgetWrapper)

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.PyQt.QtCore import QPointF, pyqtSignal
 from qgis.PyQt.QtWidgets import QGraphicsSceneHoverEvent
 from qgis.PyQt.QtGui import QColor

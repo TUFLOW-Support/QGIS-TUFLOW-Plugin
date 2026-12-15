@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from pathlib import Path
 
 from qgis.PyQt import QtCore, QtWidgets

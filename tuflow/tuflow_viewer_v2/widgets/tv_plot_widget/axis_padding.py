@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qgis.PyQt.QtWidgets import QMenu
 
 from .context_menu import ContextMenu
