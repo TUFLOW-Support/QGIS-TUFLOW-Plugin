@@ -85,6 +85,11 @@ class TemporalControllerWidget:
             self._step.setValue(value)
 
     @property
+    def timestep_widget(self) -> QDoubleSpinBox | None:
+        if self._controller:
+            return self._step
+
+    @property
     def units(self) -> str:
         if self._controller:
             return self._cbo_units.currentText()
@@ -94,6 +99,37 @@ class TemporalControllerWidget:
     def units(self, value: str):
         if self._controller:
             self._cbo_units.setCurrentText(value)
+
+    @property
+    def units_widget(self) -> QComboBox | None:
+        if self._controller:
+            return self._cbo_units
+
+    def timestep_in_seconds(self) -> float | None:
+        try:
+            if self.units == 'seconds':
+                return self.timestep
+            elif self.units == 'minutes':
+                return self.timestep * 60.0
+            elif self.units == 'hours':
+                return self.timestep * 3600.0
+            elif self.units == 'days':
+                return self.timestep * 24. * 3600.
+            elif self.units == 'weeks':
+                return self.timestep * 7. * 24. * 3600.
+            elif self.units == 'months':
+                return self.timestep * 30. * 24. * 3600.
+            elif self.units == 'years':
+                return self.timestep * 365. * 24. * 3600.
+            elif self.units == 'decades':
+                return self.timestep * 10. * 365. * 24. * 3600.
+            elif self.units == 'centuries':
+                return self.timestep * 100. * 365. * 24. * 3600.
+            else:
+                return
+        except TypeError:
+            logger.warning('timestep in temporal controller is not a number')
+        return
 
     def currentTime(self) -> datetime:
         if not self._controller:

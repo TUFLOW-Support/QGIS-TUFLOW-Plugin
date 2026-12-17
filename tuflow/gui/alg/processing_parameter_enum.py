@@ -3,6 +3,7 @@ from __future__ import annotations
 from qgis.core import QgsProcessingParameterEnum, QgsProcessingParameterDefinition, Qgis, QgsProcessingContext
 from qgis.gui import QgsGui, QgsAbstractProcessingParameterWidgetWrapper, QgsProcessingParameterWidgetFactoryInterface
 
+from .legacy_wrapper import set_legacy_wrapper
 from .processing_parameter_attach_signal import ProcessingParameterAttachSignalMixin
 
 
@@ -16,6 +17,10 @@ class CustomProcessingParameterEnum(QgsProcessingParameterEnum):
     """
     TYPE = 'CustomProcessingParameterEnum'
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        set_legacy_wrapper(self, _CustomProcessingEnumWidgetWrapper)
+
     def type(self):
         return self.TYPE
 
@@ -25,6 +30,7 @@ class CustomProcessingParameterEnum(QgsProcessingParameterEnum):
             self.allowMultiple(), self.defaultValue()
         )
         c.setFlags(self.flags())
+        c.setMetadata(self.metadata())
         return c
 
     def checkValueIsAcceptable(self, value, context: QgsProcessingContext | None = None) -> bool:  # noqa: N802

@@ -58,6 +58,8 @@ from qgis.gui import (
 from qgis.PyQt.QtGui import QColor, QFont
 from qgis.PyQt.QtWidgets import QWidget, QHBoxLayout, QFontComboBox, QSpinBox, QLabel
 
+from .legacy_wrapper import set_legacy_wrapper
+
 
 # ── Serialisation helpers ─────────────────────────────────────────────────────
 
@@ -119,6 +121,7 @@ class QgsProcessingParameterFont(QgsProcessingParameterDefinition):
         font = defaultValue if defaultValue is not None else QFont("Arial", 10)
         color = defaultColor if defaultColor is not None else QColor("black")
         self.setDefaultValue(_font_to_str(font, color))
+        set_legacy_wrapper(self, _FontWidgetWrapper)
 
     # ------------------------------------------------------------------
     # QgsProcessingParameterDefinition interface
@@ -127,6 +130,7 @@ class QgsProcessingParameterFont(QgsProcessingParameterDefinition):
     def clone(self) -> "QgsProcessingParameterFont":
         copy = QgsProcessingParameterFont(self.name(), self.description())
         copy.setDefaultValue(self.defaultValue())
+        copy.setMetadata(self.metadata())
         copy.setFlags(self.flags())
         return copy
 

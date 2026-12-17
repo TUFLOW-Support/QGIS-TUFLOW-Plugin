@@ -20,10 +20,15 @@ class FVRecipeParameter(QgsProcessingParameterJson):
     """
     TYPE = 'FVRecipeJsonParameter'
 
+    @staticmethod
+    def _widget_wrapper_class() -> type:
+        return _FVRecipeWidgetWrapper
+
     def clone(self) -> "FVRecipeParameter":
         copy = FVRecipeParameter(self.name(), self.description())
         copy.setDefaultValue(self.defaultValue())
         copy.setFlags(self.flags())
+        copy.setMetadata(self.metadata())
         return copy
 
     @classmethod

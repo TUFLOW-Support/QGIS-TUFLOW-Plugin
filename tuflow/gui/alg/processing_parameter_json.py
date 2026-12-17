@@ -61,6 +61,7 @@ from qgis.gui import (
 
 from qgis.PyQt.QtGui import QColor
 
+from .legacy_wrapper import set_legacy_wrapper
 from .processing_parameter_attach_signal import ProcessingParameterAttachSignalMixin
 from ..widgets.json_viewer import JsonWidget
 
@@ -105,6 +106,7 @@ class QgsProcessingParameterJson(QgsProcessingParameterDefinition):
         else:
             default_str = _dumps(defaultValue)
         self.setDefaultValue(default_str)
+        set_legacy_wrapper(self, self._widget_wrapper_class())
 
     # ------------------------------------------------------------------
     # QgsProcessingParameterDefinition interface
@@ -113,8 +115,13 @@ class QgsProcessingParameterJson(QgsProcessingParameterDefinition):
     def clone(self) -> "QgsProcessingParameterJson":
         copy = QgsProcessingParameterJson(self.name(), self.description())
         copy.setDefaultValue(self.defaultValue())
+        copy.setMetadata(self.metadata())
         copy.setFlags(self.flags())
         return copy
+
+    @staticmethod
+    def _widget_wrapper_class() -> type:
+        return JsonWidgetWrapper
 
     def type(self) -> str:
         return self.TYPE

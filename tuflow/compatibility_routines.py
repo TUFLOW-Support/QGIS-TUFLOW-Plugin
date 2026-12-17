@@ -20,7 +20,7 @@ except ImportError:
 from osgeo import ogr, gdal, osr
 
 from qgis.core import Qgis
-from qgis.PyQt.QtCore import QVariant, QMetaType, Qt, QEvent, QItemSelectionModel, QEventLoop, QRegularExpression
+from qgis.PyQt.QtCore import QVariant, QMetaType, Qt, QEvent, QItemSelectionModel, QEventLoop, QRegularExpression, QLocale
 from qgis.PyQt.QtWidgets import (QSizePolicy, QFrame, QAbstractItemView, QListView, QComboBox, QSlider, QToolButton,
                                  QStyle, QDateTimeEdit, QFormLayout, QDialogButtonBox, QMessageBox, QHeaderView,
                                  QDialog, QAbstractScrollArea, QAbstractSpinBox, QFileDialog, QTabWidget,
@@ -617,7 +617,9 @@ if is_qt6:
     # qpainter
     QT_PAINTER_ANTIALIASING = QPainter.RenderHint.Antialiasing
 
-    QT_KEEP_ASPECT_RATIO = Qt.AspectRatioMode.KeepAspectRatio    
+    QT_KEEP_ASPECT_RATIO = Qt.AspectRatioMode.KeepAspectRatio
+
+    QT_LOCALE_SHORT_FORMAT = QLocale.FormatType.ShortFormat
 else:
     # data types
     if Qgis.QGIS_VERSION_INT < 33800:
@@ -1215,6 +1217,8 @@ else:
     QT_PAINTER_ANTIALIASING = QPainter.Antialiasing
 
     QT_KEEP_ASPECT_RATIO = Qt.KeepAspectRatio
+
+    QT_LOCALE_SHORT_FORMAT = QLocale.ShortFormat
 
 # end PyQt5/PyQt6 enumerators
 

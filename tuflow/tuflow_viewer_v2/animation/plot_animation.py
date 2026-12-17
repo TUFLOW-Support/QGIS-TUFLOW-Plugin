@@ -9,12 +9,13 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Callable
 
-from qgis.PyQt.QtCore import QDateTime, QSettings, Qt
+from qgis.PyQt.QtCore import QDateTime, QSettings, Qt, QLocale
 from qgis.PyQt.QtWidgets import (QApplication, QDateTimeEdit, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
                                  QGroupBox, QHBoxLayout, QLineEdit, QMessageBox, QProgressDialog, QPushButton,
-                                 QRadioButton, QSpinBox, QVBoxLayout, QWidget)
+                                 QRadioButton, QSpinBox, QVBoxLayout, QWidget, QLabel)
 
 from tuflow.pyqtgraph.exporters import ImageExporter
+from tuflow.compatibility_routines import QT_LOCALE_SHORT_FORMAT
 
 from .ffmpeg_widget import FFmpegOptionsWidget
 
@@ -128,6 +129,16 @@ class AnimationOptionsWidget(QWidget):
         self.fps_spin.setValue(QSettings().value(self._keys['fps'], 10, type=int))
         form.addRow('Frames per second:', self.fps_spin)
 
+        self.nframe_label = QLabel()
+        self.set_frame_count()
+        form.addRow('# frames:', self.nframe_label)
+        self.start_edit.dateTimeChanged.connect(self.set_frame_count)
+        self.end_edit.dateTimeChanged.connect(self.set_frame_count)
+        from ..temporal_controller_widget import temporal_controller as tc
+        if tc.timestep_widget:
+            tc.timestep_widget.valueChanged.connect(self.set_frame_count)
+            tc.units_widget.currentIndexChanged.connect(self.set_frame_count)
+
         self.ffmpeg_group = QGroupBox('FFmpeg')
         group_layout = QVBoxLayout(self.ffmpeg_group)
         self.ffmpeg_widget = FFmpegOptionsWidget(parent=self)
@@ -149,6 +160,20 @@ class AnimationOptionsWidget(QWidget):
             self.start_edit.setDateTime(self._qdatetime(frame_times[0]))
             self.end_edit.setDateTime(self._qdatetime(frame_times[-1]))
 
+    def set_frame_count(self):
+        from ..temporal_controller_widget import temporal_controller as tc
+        start = self.start_edit.dateTime().toSecsSinceEpoch()
+        end = self.end_edit.dateTime().toSecsSinceEpoch()
+        dt = tc.timestep_in_seconds()
+        if not isinstance(dt, (float, int)):
+            return
+        dt = round(dt, 2)
+        if dt != 0:
+            nframes = int(max((end - start) / dt + 1, 0))
+        else:
+            nframes = 0
+        self.nframe_label.setText(f'{nframes}')
+
     @staticmethod
     def _qdatetime(dt) -> QDateTime:
         return QDateTime.fromSecsSinceEpoch(int(dt.timestamp()), Qt.TimeSpec.UTC)
@@ -156,8 +181,12 @@ class AnimationOptionsWidget(QWidget):
     @classmethod
     def _datetime_edit(cls, dt) -> QDateTimeEdit:
         edit = QDateTimeEdit(cls._qdatetime(dt))
-        edit.setTimeSpec(Qt.TimeSpec.UTC)
-        edit.setDisplayFormat('dd/MM/yyyy hh:mm:ss')
+        locale = QLocale.system()
+        edit.setLocale(locale)
+        edit.setTimeSpec(Qt.TimeSpec.UTC)  # use UTC still
+        edit.setDisplayFormat(
+            f"{locale.dateFormat(QT_LOCALE_SHORT_FORMAT)} hh:mm:ss"
+        )
         edit.setCalendarPopup(True)
         return edit
 

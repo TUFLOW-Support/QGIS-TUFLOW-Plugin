@@ -15,6 +15,8 @@ from qgis.gui import (
 )
 from qgis.PyQt.QtWidgets import QPushButton, QWidget, QHBoxLayout, QVBoxLayout
 
+from .legacy_wrapper import set_legacy_wrapper
+
 
 class QgsProcessingParameterButtonGroup(QgsProcessingParameterDefinition):
     """A processing parameter made up of buttons."""
@@ -31,10 +33,12 @@ class QgsProcessingParameterButtonGroup(QgsProcessingParameterDefinition):
             defaultValue = []
         super().__init__(name, description, defaultValue, optional)
         self.buttons = buttons
+        set_legacy_wrapper(self, _ButtonGroupWidgetWrapper)
 
     def clone(self) -> "QgsProcessingParameterButtonGroup":
         copy = QgsProcessingParameterButtonGroup(self.name(), self.description(), self.buttons)
         copy.setFlags(self.flags())
+        copy.setMetadata(self.metadata())
         return copy
 
     def type(self) -> str:

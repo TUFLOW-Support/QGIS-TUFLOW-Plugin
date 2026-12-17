@@ -69,6 +69,8 @@ from qgis.PyQt.QtWidgets import (
     QLabel,
 )
 
+from .legacy_wrapper import set_legacy_wrapper
+
 
 # ── Pen-style catalogue ───────────────────────────────────────────────────────
 
@@ -145,6 +147,7 @@ class QgsProcessingParameterLineStyle(QgsProcessingParameterDefinition):
         super().__init__(name, description, None, optional)
         color = defaultColor if defaultColor is not None else QColor("black")
         self.setDefaultValue(_to_str(color, defaultWidth, defaultPenStyle))
+        set_legacy_wrapper(self, _LineStyleWidgetWrapper)
 
     # ------------------------------------------------------------------
     # QgsProcessingParameterDefinition interface
@@ -153,6 +156,7 @@ class QgsProcessingParameterLineStyle(QgsProcessingParameterDefinition):
     def clone(self) -> "QgsProcessingParameterLineStyle":
         copy = QgsProcessingParameterLineStyle(self.name(), self.description())
         copy.setDefaultValue(self.defaultValue())
+        copy.setMetadata(self.metadata())
         copy.setFlags(self.flags())
         return copy
 

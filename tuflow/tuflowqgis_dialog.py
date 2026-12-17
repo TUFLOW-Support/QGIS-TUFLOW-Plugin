@@ -5336,7 +5336,7 @@ class TuflowUtilitiesDialog(QDialog, Ui_utilitiesDialog):
 		self.applyIcons()
 		self.applyPrevExeLocations()
 		self.browse_signals = {}
-		self.label_40.setText('Unknown - click \'ASC_to_ASC Version\' to find')
+		self.label_40.setText('Unknown - click \'grid2grid version\' to find')
 		self.get_asc_to_asc_version(button_pushed=False)
 		self.commonUtilityChanged(0)
 		self.downloadUtilities = None
@@ -5378,6 +5378,67 @@ class TuflowUtilitiesDialog(QDialog, Ui_utilitiesDialog):
 
 		self.connectBrowseButtons()
 
+		self.find_installed_versions_button.clicked.connect(self.find_installed_versions)
+
+		if os.name == 'nt':
+			self.not_supported_label.hide()
+		else:
+			widget = self.tabWidget.widget(0)
+			widget.setEnabled(False)
+			self.not_supported_label.show()
+
+	def find_installed_versions(self):
+		versions = self.find_supported_versions()
+		if not versions:
+			QMessageBox.information(self, 
+			                        'TUFLOW Utitilies',
+			                        'Could not find any compatible installed versions of TUFLOW. ' \
+									'Versions must be 2027.0.0 or later and installed via the .msi, .deb, or .rpm installers'
+									)
+			return
+		selection_widget = tuflowqgis_eventSelection_dialog(self, '', versions)
+		selection_widget.setWindowTitle('Select TUFLOW Version')
+		selection_widget.events_lw.setSelectionMode(QT_ABSTRACT_ITEM_VIEW_SINGLE_SELECTION)
+		selection_widget.selectAll_button.hide()
+		if selection_widget.exec():
+			if not selection_widget.events:
+				return
+			self.populate_paths_from_installed_version(selection_widget.events[0])
+
+	def find_supported_versions(self) -> list[str]:
+		from tuflow.pt.pytuflow import tuflow_binaries
+		from tuflow.gui.logging import Logging
+		versions = list(reversed([x for x, _ in tuflow_binaries.items()]))
+		supported_versions = []
+		for v in versions:
+			comp = v.split('.')
+			if len(comp) != 3:
+				continue
+			try:
+				if int(comp[0]) >= 2027:
+					supported_versions.append(v)
+			except (ValueError, TypeError):
+				Logging.warning(f'Utilities dialog - Unexpected, cannot determine major version from: {v}', silent=True)
+		return supported_versions
+
+	def populate_paths_from_installed_version(self, version: str):
+		from tuflow.pt.pytuflow import tuflow_binaries
+		from tuflow.gui.logging import Logging
+		tuflow_path = tuflow_binaries.get(version)
+		if not tuflow_path:
+			Logging.warning(f'Utilities dialog - Should not be here, version not found in available versions: {version}', silent=True)
+			return
+		directory = Path(tuflow_path).parent
+		utils = {'grid2grid': self.leAsc2Asc, 'tuflow2gis': self.leTUFLOW2GIS, 'res2res': self.leRes2Res,
+		         '12da2gis': self.le12da2GIS, 'hydrology2ts1': self.leConvert2TS1, 'tin2tin':self.leTin2Tin,
+				 'xsgenerator': self.leXSGenerator}
+		for util, line_edit in utils.items():
+			try:
+				bin = next(directory.glob(f'{util}*'))
+				line_edit.setText(str(bin))
+			except StopIteration:
+				Logging.warning(f'Utilities dialog - could not find {util} in install directory: {directory}')
+
 	def toggle_output_format(self):
 		QSettings().setValue('TUFLOW/asc_to_asc_output_format', self.cbo_output_format.currentText())
 
@@ -5394,8 +5455,14 @@ class TuflowUtilitiesDialog(QDialog, Ui_utilitiesDialog):
 		return ''.join([str(ord(letter) - A_ord) for letter in letters])
 
 	def build_to_version_int(self, build):
-		comp = build.split('-')
-		version_int = '{0}{1}{2}'.format(comp[0], comp[1], self.letter_to_patch_version(comp[2]))
+		if re.findall(r'\d{4}-\d{2}-[A-Z]{2}', build):
+			comp = build.split('-')
+			patch = int(self.letter_to_patch_version(comp[2]))
+		else:
+			comp = build.split('.')
+			patch = int(comp[2].split('-')[0])  # strip any -dev.x off the end
+		comp[0], comp[1] = int(comp[0]), int(comp[1])
+		version_int = '{0:04d}{1:02d}{2:02d}'.format(comp[0], comp[1], patch)
 		return int(version_int)
 
 	def get_asc_to_asc_version(self, button_pushed=True):
@@ -5403,21 +5470,38 @@ class TuflowUtilitiesDialog(QDialog, Ui_utilitiesDialog):
 		path = self.leAsc2Asc.text()
 		if not path or not os.path.exists(path):
 			if button_pushed:
-				QMessageBox.warning(self, "TUFLOW Utilities", "Warning: ASC to ASC executable is not valid")
+				QMessageBox.warning(self, "TUFLOW Utilities", "Warning: grid2grid executable is not valid")
 			return
 
 		try:
-			self.proc = subprocess.run([path], stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosec B603
-			                           input='\n', encoding='utf-8', timeout=10,
-			                           creationflags=subprocess.CREATE_NO_WINDOW)
+			if os.name == 'nt':
+				self.proc = subprocess.run([path], stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosec B603
+										input='\n', encoding='utf-8', timeout=10,
+										creationflags=subprocess.CREATE_NO_WINDOW)
+			else:
+				import pty
+				master, slave = pty.openpty()
+				try:
+					os.write(master, b"\n")
+					self.proc = subprocess.run(  # nosec B603
+						[path],
+						stdin=slave,
+						stdout=subprocess.PIPE,
+						stderr=subprocess.PIPE,
+						encoding="utf-8",
+						timeout=10,
+					)
+				finally:
+					os.close(master)
+					os.close(slave)
 		except Exception as e:
 			self.label_40.setText('Failed to get version')
 			return
 
 		out_text = self.proc.stdout.split('\n')
 		for line in out_text:
-			if re.findall(r'Build \d{4}-\d{2}-[A-Z]{2}', line):
-				build = re.findall(r'\d{4}-\d{2}-[A-Z]{2}', line)[0]
+			if re.findall(r'Build:? \d{4}[\.-]\d{1,2}[\.-][A-Z0-9]{1,2}', line):
+				build = re.findall(r'\d{4}[\.-]\d{1,2}[\.-][A-Z0-9]{1,2}', line)[0]
 				self.label_40.setText(build)
 				self.asc_to_asc_version = self.build_to_version_int(build)
 				break
